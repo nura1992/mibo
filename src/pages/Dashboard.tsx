@@ -3,8 +3,22 @@ import { kpis, salesTrend, branchPerformance, lowStock, recentSales, alerts } fr
 import { formatCurrency } from '../lib/utils'
 import { ArrowUpRight, ArrowDownRight, AlertTriangle, Clock, CheckCircle2, MoreHorizontal, TrendingUp, Users, Boxes, Wallet } from 'lucide-react'
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts'
+import { useAsync, simulateFetch } from '../hooks/useAsync'
+import { KPISkeleton, ChartSkeleton, TableSkeleton, ErrorState } from '../components/Skeletons'
 
 export default function Dashboard() {
+  const dash = useAsync(()=> simulateFetch({ kpis, salesTrend, branchPerformance, lowStock, recentSales, alerts }, { delay: 550 }), [])
+  if (dash.isLoading) {
+    return (
+      <div className="space-y-6">
+        <KPISkeleton />
+        <div className="grid grid-cols-12 gap-6"><div className="col-span-12 xl:col-span-8"><ChartSkeleton /></div><div className="col-span-12 xl:col-span-4"><TableSkeleton rows={4} cols={2} /></div></div>
+        <TableSkeleton rows={4} cols={5} />
+      </div>
+    )
+  }
+  if (dash.isError) return <ErrorState title="Failed to load dashboard" desc={dash.error || 'Ledger-derived metrics are tenant-scoped — retry preserves correlation ID.'} retry={dash.reload} correlationId={dash.correlationId} />
+  const data = dash.data!
   return (
     <div className="space-y-6">
       {/* Page header */}
@@ -21,7 +35,7 @@ export default function Dashboard() {
 
       {/* KPI row */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-        {kpis.map(k=>(
+        {data.kpis.map((k:any)=>(
           <Card key={k.label} className="hover:shadow-card-hover transition-shadow">
             <CardHeader>
               <CardTitle>{k.label}</CardTitle>
@@ -55,7 +69,7 @@ export default function Dashboard() {
           <CardContent>
             <div className="h-[280px]">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={salesTrend}>
+                <AreaChart data={data.salesTrend}>
                   <defs>
                     <linearGradient id="sales" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#10243A" stopOpacity={0.15}/>
@@ -89,7 +103,7 @@ export default function Dashboard() {
             <Badge variant="danger">4 urgent</Badge>
           </CardHeader>
           <CardContent className="space-y-3">
-            {alerts.map(a=>(
+            {data.alerts.map((a:any)=>(
               <div key={a.title} className="flex gap-3 p-3 rounded-xl border bg-soft/50 hover:bg-white transition">
                 <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${a.priority==='high'? 'bg-red-50 text-danger': 'bg-amber-50 text-amber'}`}>
                   <AlertTriangle size={16}/>
@@ -116,7 +130,7 @@ export default function Dashboard() {
           <CardContent>
             <div className="h-[200px]">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={branchPerformance} layout="vertical">
+                <BarChart data={data.branchPerformance} layout="vertical">
                   <XAxis type="number" hide />
                   <YAxis dataKey="branch" type="category" axisLine={false} tickLine={false} width={110} tick={{fontSize:12, fill:'#17212B', fontWeight:600}}/>
                   <Tooltip formatter={(v:any)=>formatCurrency(v)} />
@@ -125,7 +139,7 @@ export default function Dashboard() {
               </ResponsiveContainer>
             </div>
             <div className="mt-2 divide-y">
-              {branchPerformance.map(b=>(
+              {data.branchPerformance.map((b:any)=>(
                 <div key={b.branch} className="flex items-center justify-between py-2.5 text-sm">
                   <span className="font-medium text-navy">{b.branch}</span>
                   <span className="flex items-center gap-2">
@@ -145,7 +159,7 @@ export default function Dashboard() {
             <button className="text-xs font-semibold text-teal hover:underline">View all →</button>
           </CardHeader>
           <CardContent className="space-y-3">
-            {recentSales.map(s=>(
+            {data.recentSales.map((s:any)=>(
               <div key={s.id} className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-soft transition">
                 <div className="w-9 h-9 rounded-lg bg-navy text-white flex items-center justify-center text-xs font-bold">{s.customer.slice(0,2).toUpperCase()}</div>
                 <div className="flex-1 min-w-0">
@@ -168,7 +182,7 @@ export default function Dashboard() {
             <Badge variant="warn">12 items</Badge>
           </CardHeader>
           <CardContent className="space-y-3">
-            {lowStock.map(i=>(
+            {data.lowStock.map((i:any)=>(
               <div key={i.sku} className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-lg bg-soft border flex items-center justify-center">{i.image}</div>
                 <div className="flex-1 min-w-0">

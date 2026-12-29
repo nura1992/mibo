@@ -2,12 +2,16 @@ import { useState } from 'react'
 import { Card, Button, Badge } from '../components/ui'
 import { Tabs, Toolbar, SearchInput, Stat } from '../components/ui-extended'
 import { products } from '../data/mock'
+import { useState as useState2, useEffect } from 'react'
 import { Search, Plus, QrCode, Upload, MoreHorizontal, AlertTriangle, Package, Tag, Layers, DollarSign, Image as ImageIcon, Eye } from 'lucide-react'
+import { TableSkeleton, EmptyState } from '../components/Skeletons'
 import { formatCurrency } from '../lib/utils'
 
 export default function Products() {
   const [q,setQ]=useState('')
   const [tab,setTab]=useState(0)
+  const [loading,setLoading]=useState2(true)
+  useEffect(()=>{ const t=setTimeout(()=>setLoading(false), 520); return ()=>clearTimeout(t)},[])
   const filtered = products.filter(p=> p.name.toLowerCase().includes(q.toLowerCase()) || p.id.toLowerCase().includes(q.toLowerCase()) || p.barcode.includes(q))
 
   return (
@@ -38,6 +42,7 @@ export default function Products() {
             left={<><SearchInput placeholder="Search by name, SKU, barcode…" value={q} onChange={e=>setQ(e.target.value)} /><select className="px-3 py-2.5 bg-white border border-[#E5E7EB] rounded-xl text-sm"><option>All categories</option><option>Beverages</option><option>Groceries</option><option>Dairy</option><option>Pharmacy</option><option>Bakery</option><option>Fashion</option></select><select className="px-3 py-2.5 bg-white border border-[#E5E7EB] rounded-xl text-sm"><option>All statuses</option><option>Active</option><option>Low</option><option>Expired</option></select></>}
             right={<><Button variant="outline" size="sm"><QrCode size={14} className="mr-1.5"/> Print labels</Button><Button variant="outline" size="sm"><ImageIcon size={14} className="mr-1.5"/> Bulk images</Button></>}
           />
+          {loading ? <TableSkeleton rows={6} cols={8} /> : filtered.length===0 ? <EmptyState title="No products match" desc={`No results for "${q}" — try another SKU, barcode, or clear filters. Tenant-scoped search never leaks across tenants.`} action={<Button variant="outline" onClick={()=>setQ('')}>Clear search</Button>} /> : (
           <Card>
             <div className="overflow-auto">
               <table className="w-full text-sm">
@@ -83,6 +88,7 @@ export default function Products() {
               <span>Page 1 • <a className="text-teal font-semibold">Next →</a></span>
             </div>
           </Card>
+          )}
 
           <div className="grid md:grid-cols-3 gap-4">
             <Card className="p-5">

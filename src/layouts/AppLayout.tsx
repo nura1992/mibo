@@ -4,9 +4,11 @@ import {
   LayoutDashboard, ShoppingCart, Package, Boxes, Truck, Users, Wallet, UsersRound,
   ChefHat, MapPinned, RefreshCw, BarChart3, Settings, Bell, Search, Menu, X,
   Building2, ShieldCheck, CreditCard, LogOut, ChevronDown, Zap, Wifi, WifiOff,
-  WifiIcon, ClipboardCheck, Layers, BellRing, Server
+  WifiIcon, ClipboardCheck, Layers, BellRing, Server, Download, AlertTriangle
 } from 'lucide-react'
 import { cn } from '../lib/utils'
+import PerfBadge from '../components/PerfBadge'
+import { loadQueue, simulateSync, getLastSync } from '../lib/idempotency'
 
 const navGroups = [
   {
@@ -57,20 +59,48 @@ export default function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [branch, setBranch] = useState('Ikeja Mall • Till 01')
   const [role, setRole] = useState('Owner')
-  const [offline, setOffline] = useState(false)
+  const [offline, setOffline] = useState(!navigator.onLine)
   const [showNotifs, setShowNotifs] = useState(false)
   const [showSearch, setShowSearch] = useState(false)
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null)
+  const [showInstall, setShowInstall] = useState(false)
+  const [queueCount, setQueueCount] = useState(()=> loadQueue().filter(q=> q.status==='pending'||q.status==='retrying').length)
+  const [lastSync, setLastSync] = useState(()=> getLastSync())
   const loc = useLocation()
   const nav = useNavigate()
 
+  // Offline + PWA + queue sync
+  useEffect(()=>{
+    const goOnline = ()=> { setOffline(false); const r = simulateSync(); setQueueCount(loadQueue().filter(q=>q.status==='pending'||q.status==='retrying').length); setLastSync(getLastSync()); if(r.synced>0) console.log(`[MIBO sync] ${r.synced} synced`) }
+    const goOffline = ()=> setOffline(true)
+    window.addEventListener('online', goOnline)
+    window.addEventListener('offline', goOffline)
+    const id = setInterval(()=> { setQueueCount(loadQueue().filter(q=>q.status==='pending'||q.status==='retrying').length) }, 2000)
+    // PWA install prompt
+    const onBeforeInstall = (e:any)=> { e.preventDefault(); setDeferredPrompt(e); setShowInstall(true) }
+    window.addEventListener('beforeinstallprompt', onBeforeInstall as any)
+    return ()=> { window.removeEventListener('online', goOnline); window.removeEventListener('offline', goOffline); window.removeEventListener('beforeinstallprompt', onBeforeInstall as any); clearInterval(id) }
+  },[])
+
+  // Keyboard E2E — POS focus, suspend, search, branch switch
   useEffect(()=>{
     const onK = (e: KeyboardEvent)=> {
       if((e.metaKey||e.ctrlKey) && e.key.toLowerCase()==='k'){ e.preventDefault(); setShowSearch(true)}
       if(e.key==='F2'){ e.preventDefault(); nav('/app/pos')}
+      if(e.key==='F4'){ e.preventDefault(); // suspend
+        const evt = new CustomEvent('mibo:suspend'); window.dispatchEvent(evt)
+      }
+      if(e.key==='Escape' && showSearch) setShowSearch(false)
+      // Branch switch: Ctrl+1..4
+      if((e.ctrlKey||e.metaKey) && ['1','2','3','4'].includes(e.key)) {
+        const branches = ['Ikeja Mall • Till 01','Lekki Phase 1 • Till 02','Yaba Outlet • Till 01','Bakery Central • Production']
+        const idx = parseInt(e.key)-1
+        if(branches[idx]) { e.preventDefault(); setBranch(branches[idx]) }
+      }
     }
     window.addEventListener('keydown', onK)
     return ()=> window.removeEventListener('keydown',onK)
-  },[nav])
+  },[nav, showSearch])
 
   return (
     <div className="min-h-screen bg-soft flex">
@@ -130,9 +160,17 @@ export default function AppLayout() {
         </div>
 
         <div className="p-4 border-t border-white/10 space-y-2">
+          {showInstall && (
+            <div className="bg-white text-navy rounded-xl p-3 flex items-center gap-2">
+              <Download size={14} className="text-teal"/>
+              <div className="flex-1 min-w-0"><div className="text-xs font-bold">Install MIBO PWA</div><div className="text-[11px] text-muted leading-none">Offline POS • 1 tap • auto-sync</div></div>
+              <button onClick={async()=>{ if(deferredPrompt){ deferredPrompt.prompt(); const r = await deferredPrompt.userChoice; setShowInstall(false); setDeferredPrompt(null) } }} className="px-2.5 py-1 bg-navy text-white rounded-lg text-xs font-bold">Install</button>
+              <button onClick={()=>setShowInstall(false)} className="p-1 hover:bg-soft rounded-lg"><X size={12}/></button>
+            </div>
+          )}
           <div className="flex items-center justify-between text-xs text-white/60 px-2">
-            <span>Offline demo</span>
-            <button onClick={()=>setOffline(v=>!v)} className={cn("px-2 py-1 rounded-full font-bold border text-xs", offline? "bg-amber-500 text-white border-amber-600" : "bg-white/10 text-white border-white/20")}>{offline? "Offline • 3 queued":"Online • Synced"}</button>
+            <span className="flex items-center gap-1"><Wifi size={10}/>{offline? "Offline":"Online"} • {queueCount} queued</span>
+            <button onClick={()=>{ const r=simulateSync(); setQueueCount(loadQueue().filter(q=>q.status==='pending'||q.status==='retrying').length); setLastSync(getLastSync()) }} className={cn("px-2 py-1 rounded-full font-bold border text-xs", offline? "bg-amber-500 text-white border-amber-600" : "bg-white/10 text-white border-white/20")}>{offline? `${queueCount} queued`:`Synced ${lastSync? new Date(lastSync).toLocaleTimeString(): ''}`}</button>
           </div>
           <div className="bg-teal/20 border border-teal/30 rounded-xl p-3 flex items-center gap-3">
             <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-navy font-bold text-xs">TA</div>
@@ -159,11 +197,12 @@ export default function AppLayout() {
                 <option>Bakery Central • Production</option>
               </select>
               <span className={cn("inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border font-medium", offline? "bg-amber-50 text-amber-700 border-amber-200":"bg-[#E6F7F4] text-teal-700 border-teal-100")}>
-                {offline? <WifiOff size={12}/>: <Wifi size={12}/>} {offline? "Offline • 3 queued":"Online • Synced"} • {branch}
+                {offline? <WifiOff size={12}/>: <Wifi size={12}/>} {offline? `${queueCount} queued • Offline`:`Synced${lastSync? ' • '+new Date(lastSync).toLocaleTimeString():''}`} • {branch}
               </span>
             </div>
           </div>
 
+          <PerfBadge />
           <div className="flex-1 flex items-center justify-end gap-2 lg:gap-3">
             <button onClick={()=>setShowSearch(true)} className="hidden lg:flex items-center gap-2 flex-1 max-w-[420px] pl-9 pr-3 py-2.5 bg-soft border border-[#E5E7EB] rounded-xl text-sm text-muted hover:bg-white text-left relative">
               <Search size={16} className="absolute left-3 text-muted" />

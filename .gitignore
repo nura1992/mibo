@@ -6,3 +6,5 @@ dist
 ignore tsbuildinfo
 tsconfig.tsbuildinfo
 *.tsbuildinfo
+test-results/
+playwright-report/
