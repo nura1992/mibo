@@ -1,0 +1,24 @@
+{
+  "name": "MANAB-IBO — Intelligent Business Operations",
+  "short_name": "MIBO",
+  "description": "One intelligent platform. Every business operation. Ledger-first ERP/CRM with offline POS.",
+  "theme_color": "#10243A",
+  "background_color": "#F5F7FA",
+  "display": "standalone",
+  "scope": "/",
+  "start_url": "/app",
+  "id": "/app",
+  "icons": [
+    { "src": "/assets/primary-logo.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/assets/primary-logo.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "shortcuts": [
+    { "name": "POS Terminal", "short_name": "POS", "url": "/app/pos", "icons": [{ "src": "/assets/primary-logo.png", "sizes": "192x192" }] },
+    { "name": "Inventory", "url": "/app/inventory", "icons": [{ "src": "/assets/primary-logo.png", "sizes": "192x192" }] },
+    { "name": "Offline Queue", "url": "/app/offline", "icons": [{ "src": "/assets/primary-logo.png", "sizes": "192x192" }] }
+  ],
+  "screenshots": [
+    { "src": "/assets/architecture.png", "sizes": "1280x720", "type": "image/png", "form_factor": "wide" }
+  ],
+  "categories": ["business", "productivity", "finance"]
+}
