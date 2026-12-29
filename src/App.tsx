@@ -10,6 +10,7 @@ const Dashboard = lazy(() => import('./pages/Dashboard'))
 // Separated dashboards — each role has its own view (blueprint §7)
 const Hub = lazy(() => import('./pages/dashboards/Hub'))
 const OwnerDashboard = lazy(() => import('./pages/dashboards/OwnerDashboard'))
+const SupermarketMallOwner = lazy(() => import('./pages/dashboards/owner/SupermarketMallOwner'))
 const ManagerDashboard = lazy(() => import('./pages/dashboards/ManagerDashboard'))
 const ManagerHub = lazy(() => import('./pages/dashboards/manager/index'))
 const SupermarketMallManager = lazy(() => import('./pages/dashboards/manager/SupermarketMallManager'))
@@ -68,6 +69,8 @@ export default function App() {
             {/* Separated dashboards — each has its own route/view */}
             <Route path="dashboards" element={<Hub />} />
             <Route path="dashboards/owner" element={<OwnerDashboard />} />
+            <Route path="dashboards/owner/supermarket-mall" element={<SupermarketMallOwner />} />
+            <Route path="dashboards/owner/general" element={<OwnerDashboard />} />
             <Route path="dashboards/manager" element={<ManagerHub />} />
             <Route path="dashboards/manager/supermarket-mall" element={<SupermarketMallManager />} />
             <Route path="dashboards/manager/general" element={<ManagerDashboard />} />

@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom'
 import { Card, CardHeader, CardTitle, CardContent, Badge } from '../../components/ui'
-import { LayoutDashboard, ShieldCheck, ShoppingBag, Boxes, Wallet, Truck, Package, Users, ChefHat, Server, Eye, Lock, Store } from 'lucide-react'
+import { LayoutDashboard, ShieldCheck, ShoppingBag, Boxes, Wallet, Truck, Package, Users, ChefHat, Server, Eye, Lock, Store, Building2 } from 'lucide-react'
 import { useRole } from '../../context/RoleContext'
 import { canAccess } from '../../context/RoleContext'
 
 const dashboards = [
   { path: '/app/dashboards/owner', title: 'Business Owner', desc: 'Consolidated KPIs, branch compare, approvals, risks', icon: LayoutDashboard, color: 'bg-navy text-white', roles: ['Owner'], plan: 'All plans' },
+  { path: '/app/dashboards/owner/supermarket-mall', title: 'Owner — Supermarket & Mall', desc: 'Consolidated P&L • portfolio stores • shrink/waste • promo ROI • manager kudos', icon: Building2, color: 'bg-navy text-white', roles: ['Owner'], plan: 'Industry • Supermarket' },
   { path: '/app/dashboards/manager/supermarket-mall', title: 'Supermarket & Mall Manager', desc: 'Tills & SCO • perishables FEFO • waste/shrink • promos • grocery velocity', icon: Store, color: 'bg-navy text-white', roles: ['Manager','Owner'], plan: 'Industry • Supermarket' },
   { path: '/app/dashboards/manager', title: 'Manager — Industry Hub', desc: 'All target businesses • Supermarket, Pharmacy, Boutique, Bakery, Wholesale...', icon: ShieldCheck, color: 'bg-teal text-white', roles: ['Manager','Owner'], plan: 'Growth+' },
   { path: '/app/dashboards/manager/general', title: 'Branch Manager (General)', desc: 'Branch sales, stock alerts, staff shifts, approvals', icon: ShieldCheck, color: 'bg-teal-600 text-white', roles: ['Manager','Owner'], plan: 'Growth+' },
