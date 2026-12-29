@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import React, { Suspense, lazy } from 'react'
 import { TableSkeleton, ChartSkeleton, KPISkeleton, Skeleton } from './components/Skeletons'
 import { RoleProvider } from './context/RoleContext'
+import { AuthProvider, useAuth } from './context/AuthContext'
 
 const Landing = lazy(() => import('./pages/Landing'))
 const AppLayout = lazy(() => import('./layouts/AppLayout'))
@@ -55,8 +56,31 @@ function AppFallback() {
   )
 }
 
+function RequireAuth({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated } = useAuth()
+  if (!isAuthenticated) return <Navigate to="/login" replace />
+  return <>{children}</>
+}
+function ModuleGuard({ module, children }: { module: string, children: React.ReactNode }) {
+  const { user } = useAuth()
+  if (!user) return <Navigate to="/login" replace />
+  if (!user.modules.includes(module) && user.role !== 'Owner' && !(user.role==='Super Admin' && module==='Platform')) {
+    return (
+      <div className="bg-white border rounded-2xl p-8 text-center space-y-3">
+        <div className="w-12 h-12 bg-amber-50 text-amber rounded-xl flex items-center justify-center mx-auto">🔒</div>
+        <h2 className="font-black text-navy">Module not in your dashboard</h2>
+        <p className="text-sm text-muted max-w-[560px] mx-auto">You signed in as <b>{user.dashboardLabel}</b> ({user.role}). This module <b>{module}</b> is not assigned to this dashboard. Your sidebar shows only your modules — no mix-ups.</p>
+        <div className="flex justify-center gap-2"><a href={user.dashboardPath} className="px-4 py-2 bg-navy text-white rounded-xl text-sm font-bold">Go to my dashboard</a><a href="/login" className="px-4 py-2 border rounded-xl text-sm">Switch dashboard</a></div>
+        <div className="text-xs text-muted">Allowed modules: {user.modules.join(' • ')}</div>
+      </div>
+    )
+  }
+  return <>{children}</>
+}
+
 export default function App() {
   return (
+    <AuthProvider>
     <RoleProvider>
       <BrowserRouter>
         <Suspense fallback={<AppFallback />}>
@@ -64,7 +88,7 @@ export default function App() {
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
           <Route path="/onboarding" element={<Onboarding />} />
-          <Route path="/app" element={<AppLayout />}>
+          <Route path="/app" element={<RequireAuth><AppLayout /></RequireAuth>}>
             <Route index element={<Dashboard />} />
             {/* Separated dashboards — each has its own route/view */}
             <Route path="dashboards" element={<Hub />} />
@@ -82,22 +106,22 @@ export default function App() {
             <Route path="dashboards/bakery" element={<BakeryDashboard />} />
             <Route path="dashboards/platform" element={<SuperAdminDashboard />} />
 
-            <Route path="pos" element={<POS />} />
-            <Route path="products" element={<Products />} />
-            <Route path="inventory" element={<Inventory />} />
-            <Route path="procurement" element={<Procurement />} />
-            <Route path="crm" element={<CRM />} />
-            <Route path="finance" element={<Finance />} />
-            <Route path="hr" element={<HR />} />
-            <Route path="commissions" element={<Commissions />} />
-            <Route path="bakery" element={<Bakery />} />
-            <Route path="logistics" element={<Logistics />} />
-            <Route path="returns" element={<Returns />} />
-            <Route path="branches" element={<Branches />} />
+            <Route path="pos" element={<ModuleGuard module="POS Terminal"><POS /></ModuleGuard>} />
+            <Route path="products" element={<ModuleGuard module="Products"><Products /></ModuleGuard>} />
+            <Route path="inventory" element={<ModuleGuard module="Inventory"><Inventory /></ModuleGuard>} />
+            <Route path="procurement" element={<ModuleGuard module="Procurement"><Procurement /></ModuleGuard>} />
+            <Route path="crm" element={<ModuleGuard module="Customers & CRM"><CRM /></ModuleGuard>} />
+            <Route path="finance" element={<ModuleGuard module="Finance"><Finance /></ModuleGuard>} />
+            <Route path="hr" element={<ModuleGuard module="HR & Payroll"><HR /></ModuleGuard>} />
+            <Route path="commissions" element={<ModuleGuard module="Commissions"><Commissions /></ModuleGuard>} />
+            <Route path="bakery" element={<ModuleGuard module="Bakery / Production"><Bakery /></ModuleGuard>} />
+            <Route path="logistics" element={<ModuleGuard module="Logistics & Waybill"><Logistics /></ModuleGuard>} />
+            <Route path="returns" element={<ModuleGuard module="Returns"><Returns /></ModuleGuard>} />
+            <Route path="branches" element={<ModuleGuard module="Branches"><Branches /></ModuleGuard>} />
             <Route path="offline" element={<Offline />} />
             <Route path="analytics" element={<Analytics />} />
             <Route path="audit" element={<Audit />} />
-            <Route path="platform" element={<Platform />} />
+            <Route path="platform" element={<ModuleGuard module="Platform"><Platform /></ModuleGuard>} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
@@ -105,5 +129,6 @@ export default function App() {
         </Suspense>
       </BrowserRouter>
     </RoleProvider>
+    </AuthProvider>
   )
 }

@@ -23,7 +23,7 @@ export default function Landing() {
             <a href="#resources" className="hover:text-navy">Resources</a>
           </div>
           <div className="flex items-center gap-3">
-            <Link to="/login" className="hidden md:inline text-sm font-medium text-ink hover:text-navy">Sign in</Link>
+            <Link to="/login" className="hidden md:inline-flex items-center gap-1.5 text-sm font-bold text-navy bg-soft border px-3 py-2 rounded-full hover:bg-white">Sign in — choose dashboard <ArrowRight size={14}/></Link>
             <Link to="/app"><Button size="md" className="rounded-full">Get started <ArrowRight size={16} className="ml-1.5"/></Button></Link>
           </div>
         </div>
@@ -43,9 +43,10 @@ export default function Landing() {
             MANAB-IBO unifies sales, inventory, procurement, finance, customers, workforce and intelligence. Built for pharmacy, bakery, supermarket, boutique and factory — one core, industry packs.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
-            <Link to="/app"><Button size="lg" className="rounded-full">Start free trial <ArrowRight size={18} className="ml-2"/></Button></Link>
-            <button className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white border text-navy font-semibold hover:bg-soft"><Play size={18}/> Watch 2-min demo</button>
+            <Link to="/login"><Button size="lg" className="rounded-full">Explore dashboards — 11 logins <ArrowRight size={18} className="ml-2"/></Button></Link>
+            <Link to="/app" className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white border text-navy font-semibold hover:bg-soft"><Play size={18}/> Watch 2-min demo</Link>
           </div>
+          <div className="mt-3 text-xs text-muted">Every dashboard has its own login & modules — <Link to="/login" className="text-teal font-bold underline">click to pick at sign-in →</Link></div>
           <div className="mt-6 flex items-center gap-6 text-sm">
             <span className="flex items-center gap-1.5"><Check size={16} className="text-teal"/> No credit card required</span>
             <span className="flex items-center gap-1.5"><Check size={16} className="text-teal"/> Cancel anytime</span>

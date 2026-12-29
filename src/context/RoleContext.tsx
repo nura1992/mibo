@@ -35,8 +35,22 @@ export const roleNavAllow: Record<RoleKey, string[]> = {
 const ctx = createContext<{ role: RoleKey, setRole: (r:RoleKey)=>void, branch: string, setBranch: (b:string)=>void } | null>(null)
 
 export function RoleProvider({ children }: { children: React.ReactNode }) {
-  const [role, setRole] = useState<RoleKey>('Owner')
-  const [branch, setBranch] = useState('Ikeja Mall • Till 01')
+  const [role, setRole] = useState<RoleKey>(()=>{
+    try { const v = localStorage.getItem('mibo-auth-v1'); if(v) return JSON.parse(v).role as RoleKey } catch{}
+    return 'Owner'
+  })
+  const [branch, setBranch] = useState(()=>{
+    try { const v = localStorage.getItem('mibo-auth-v1'); if(v) return JSON.parse(v).branch as string } catch{}
+    return 'Ikeja Mall • Till 01'
+  })
+
+  // sync from AuthContext login events
+  React.useEffect(()=>{
+    const h = (e:any)=> { if(e.detail?.role) setRole(e.detail.role); if(e.detail?.branch) setBranch(e.detail.branch) }
+    window.addEventListener('mibo:auth' as any, h)
+    return ()=> window.removeEventListener('mibo:auth' as any, h)
+  },[])
+
   return <ctx.Provider value={{ role, setRole, branch, setBranch }}>{children}</ctx.Provider>
 }
 

@@ -9,7 +9,9 @@ import {
 import { cn } from '../lib/utils'
 import PerfBadge from '../components/PerfBadge'
 import { loadQueue, simulateSync, getLastSync } from '../lib/idempotency'
-import { useRole, roleLabels, canAccess } from '../context/RoleContext'
+import { useRole, canAccess } from '../context/RoleContext'
+import { useAuth } from '../context/AuthContext'
+import { demoAccounts } from '../lib/demoAccounts'
 
 const dashboardItems = [
   { label: 'All Dashboards', path: '/app/dashboards', icon: LayoutGrid, badge: '12 views' },
@@ -78,39 +80,57 @@ const navGroups = [
   },
 ]
 
-function DashboardsNav({ role, loc, setMobileOpen }: { role: string, loc: any, setMobileOpen: (v:boolean)=>void }) {
+function DashboardsNav({ loc, setMobileOpen }: { loc: any, setMobileOpen: (v:boolean)=>void }) {
+  const { user } = useAuth()
   const [open, setOpen] = useState(true)
-  // Only show this separated list to Owner/Super Admin by default; others see own + hub via canAccess check
   const onDashboards = loc.pathname.startsWith('/app/dashboards')
   useEffect(()=> { if(onDashboards) setOpen(true) }, [onDashboards])
+  const visibleDashboards = dashboardItems.filter(d=>{
+    if(d.path==='/app/dashboards') return true
+    if(!user) return true
+    const map: Record<string,string> = {
+      '/app/dashboards/owner': 'Dashboard',
+      '/app/dashboards/owner/supermarket-mall': 'Dashboard',
+      '/app/dashboards/manager/supermarket-mall': 'Dashboard',
+      '/app/dashboards/manager': 'Dashboard',
+      '/app/dashboards/manager/general': 'Dashboard',
+      '/app/dashboards/cashier': 'POS Terminal',
+      '/app/dashboards/accountant': 'Finance',
+      '/app/dashboards/warehouse': 'Logistics & Waybill',
+      '/app/dashboards/inventory': 'Inventory',
+      '/app/dashboards/marketer': 'Commissions',
+      '/app/dashboards/bakery': 'Bakery / Production',
+      '/app/dashboards/platform': 'Platform',
+    }
+    const need = map[d.path] || 'Dashboard'
+    if(user.role==='Owner') return true
+    if(user.role==='Super Admin') return need==='Platform' || need==='Dashboard'
+    return d.path===user.dashboardPath
+  })
   return (
     <div>
       <button onClick={()=> setOpen(o=>!o)} className="w-full flex items-center justify-between px-3 mb-2 text-[10px] tracking-[0.14em] font-semibold text-white/50 uppercase hover:text-white/80">
-        <span className="flex items-center gap-2"><LayoutGrid size={12}/> Dashboards • 9 views</span>
+        <span className="flex items-center gap-2"><LayoutGrid size={12}/> Dashboards • your access</span>
         {open ? <ChevronDown size={12}/> : <ChevronRight size={12}/>}
       </button>
       {open && (
         <div className="space-y-1">
-          {/* Hub */}
           <NavLink to="/app/dashboards" onClick={()=>setMobileOpen(false)} className={({isActive})=> cn("flex items-center gap-3 px-3 py-2 rounded-xl text-sm", isActive ? "bg-white text-navy font-semibold" : "text-white/70 hover:bg-white/10 hover:text-white")}>
-            <LayoutGrid size={16}/> <span className="flex-1">All Dashboards — Hub</span> <span className="text-[10px] bg-white/20 px-1.5 py-0.5 rounded-full">9</span>
+            <LayoutGrid size={16}/> <span className="flex-1">All Dashboards — Hub</span> <span className="text-[10px] bg-white/20 px-1.5 py-0.5 rounded-full">{visibleDashboards.length-1 || 12}</span>
           </NavLink>
           {dashboardItems.map(item=>{
             const isActive = loc.pathname===item.path
-            // Owner sees all; others see filtered — but hub explains locking
-            const labelForCanAccess = item.label.includes('Owner') ? 'Dashboard' : item.label.includes('Platform') ? 'Platform' : item.label.includes('Bakery') ? 'Bakery / Production' : item.label.includes('Manager — Branch') ? 'Dashboard' : item.label.includes('Cashier') ? 'POS Terminal' : item.label.includes('Accountant') ? 'Finance' : item.label.includes('Warehouse') ? 'Logistics & Waybill' : item.label.includes('Inventory') ? 'Inventory' : item.label.includes('Marketer') ? 'Commissions' : 'Dashboard'
-            const allowed = canAccess(role as any, labelForCanAccess) || role==='Owner' || role==='Super Admin'
-            if(!allowed && role!=='Owner' && item.path!=='/app/dashboards') {
-              // still show but muted — click goes to hub with lock notice via DashboardShell
+            const isVisible = visibleDashboards.some(v=> v.path===item.path)
+            if(!isVisible){
               return (
-                <NavLink key={item.path} to={item.path} onClick={()=>setMobileOpen(false)} className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-white/35 hover:text-white/60">
-                  <item.icon size={16} className="opacity-40"/> <span className="flex-1">{item.label}</span> <span className="text-[10px] bg-white/10 px-1 py-0.5 rounded-full">locked</span>
-                </NavLink>
+                <div key={item.path} className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-white/25 cursor-not-allowed">
+                  <item.icon size={16} className="opacity-30"/> <span className="flex-1">{item.label}</span> <span className="text-[10px] bg-white/10 px-1 py-0.5 rounded-full">locked</span>
+                </div>
               )
             }
             return (
               <NavLink key={item.path} to={item.path} onClick={()=>setMobileOpen(false)} className={cn("flex items-center gap-3 px-3 py-2 rounded-xl text-sm", isActive ? "bg-white text-navy font-semibold shadow-sm" : "text-white/75 hover:bg-white/10 hover:text-white")}>
-                <item.icon size={16} className={cn(isActive ? "text-navy" : "text-white/60")}/> <span className="flex-1">{item.label}</span>
+                <item.icon size={16} className={cn(isActive ? "text-navy" : "text-white/60")}/> <span className="flex-1">{item.label}</span>{(item as any).badge && <span className="text-[10px] bg-teal text-white px-1.5 py-0.5 rounded-full font-bold">{(item as any).badge}</span>}
               </NavLink>
             )
           })}
@@ -122,7 +142,8 @@ function DashboardsNav({ role, loc, setMobileOpen }: { role: string, loc: any, s
 
 export default function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false)
-  const { role, setRole, branch, setBranch } = useRole()
+  const { role, branch, setBranch } = useRole()
+  const { user, logout } = useAuth()
   const [offline, setOffline] = useState(!navigator.onLine)
   const [showNotifs, setShowNotifs] = useState(false)
   const [showSearch, setShowSearch] = useState(false)
@@ -178,35 +199,37 @@ export default function AppLayout() {
         </div>
 
         <div className="px-4 py-4 space-y-2">
-          <div className="bg-white/10 backdrop-blur rounded-xl p-3 flex items-center justify-between border border-white/10">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-teal flex items-center justify-center text-white font-bold text-xs">BM</div>
-              <div>
-                <div className="text-xs font-semibold">Bulk Mart Ikeja</div>
-                <div className="text-[11px] text-white/60">Pro Plan • 4 branches • bulkmart.ng</div>
+          <div className="bg-white/10 backdrop-blur rounded-xl p-3 border border-white/10">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-white font-bold text-xs ${user ? (user.color || 'bg-teal') : 'bg-teal'}`}>{user ? user.initials : 'BM'}</div>
+                <div>
+                  <div className="text-xs font-semibold">{user ? user.tenant : 'Bulk Mart Ikeja'} • {user ? user.dashboardShort : 'No session'}</div>
+                  <div className="text-[11px] text-white/60">{user ? user.branch : '4 branches • bulkmart.ng'} • {user ? user.role : 'Guest'}</div>
+                </div>
               </div>
+              <button onClick={()=>{ if(user) { logout(); nav('/login') } }} className="text-white/60 hover:text-white p-1" title="Sign out"><LogOut size={14}/></button>
             </div>
-            <ChevronDown size={14} className="text-white/60" />
+            {user && <div className="mt-2 flex flex-wrap gap-1">{user.modules.slice(0,4).map((m:string)=> <span key={m} className="text-[9px] bg-white/15 px-1.5 py-0.5 rounded-full">{m}</span>)}<span className="text-[9px] bg-white text-navy px-1.5 py-0.5 rounded-full font-bold">{user.modules.length} modules</span></div>}
           </div>
-          <label className="block">
-            <span className="text-[10px] tracking-widest uppercase font-semibold text-white/60">Role view (blueprint §7)</span>
-            <select value={role} onChange={e=>setRole(e.target.value as any)} className="w-full mt-1 bg-white text-navy rounded-lg px-2 py-2 text-xs font-bold">
-              {roleLabels.map(r=><option key={r}>{r}</option>)}
-            </select>
-          </label>
-          <div className="text-[11px] text-white/50 leading-3 px-1">Universal shell filters nav + widgets by permission, branch scope, industry pack, plan. No duplicated apps.</div>
+          {user && <div className="bg-white/10 rounded-xl px-3 py-2 border border-white/10"><div className="text-[10px] font-bold tracking-widest uppercase text-white/70">Signed in as</div><div className="text-xs font-bold text-white">{user.dashboardLabel}</div><div className="text-[11px] text-white/60">{user.email} • {user.plan}</div><div className="mt-2 flex gap-1"><button onClick={()=> nav(user.dashboardPath)} className="flex-1 bg-white text-navy text-xs font-bold px-2 py-1.5 rounded-lg">My dashboard</button><button onClick={()=> nav('/login')} className="px-2 py-1.5 bg-white/10 text-white border border-white/20 rounded-lg text-xs font-bold">Switch</button></div></div>}
+          <div className="text-[11px] text-white/50 leading-3 px-1">Only your dashboard modules are visible — no mix-ups. Sign in via <a href="/login" className="text-teal-300 underline">/login picker</a>.</div>
         </div>
 
         <div className="flex-1 overflow-y-auto px-3 py-2 space-y-6">
-          {/* Separated dashboards — collapsible list of 9 views */}
-          <DashboardsNav role={role} loc={loc} setMobileOpen={setMobileOpen} />
+          {/* Separated dashboards — strictly per-auth modules */}
+          <DashboardsNav loc={loc} setMobileOpen={setMobileOpen} />
 
           {navGroups.filter(g=> g.title!=='Dashboards').map(group=>(
             <div key={group.title}>
               <div className="px-3 mb-2 text-[10px] tracking-[0.14em] font-semibold text-white/50 uppercase">{group.title}</div>
               <div className="space-y-1">
-                {group.items.filter(it=> canAccess(role, it.label)).map((item:any)=>{
+                {group.items.filter(it=> !user || user.modules.includes(it.label) || it.label==='Dashboard').map((item:any)=>{
                   const active = loc.pathname===item.path || (item.path!=='/app' && loc.pathname.startsWith(item.path))
+                  // strict: hide if not in allowedModules
+                  if(user && !user.modules.includes(item.label)){
+                    return null
+                  }
                   return (
                     <NavLink key={item.path+item.label} to={item.path} onClick={()=>setMobileOpen(false)} className={cn("flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all", active? "bg-white text-navy font-semibold shadow-sm" : "text-white/75 hover:bg-white/10 hover:text-white")}>
                       <item.icon size={18} className={cn(active? "text-navy": "text-white/70")} />
@@ -215,7 +238,7 @@ export default function AppLayout() {
                     </NavLink>
                   )
                 })}
-                {group.items.filter(it=> canAccess(role, it.label)).length===0 && (
+                {group.items.filter(it=> !user || user.modules.includes(it.label)).length===0 && (
                   <div className="px-3 py-2 text-xs text-white/40 flex items-center gap-1"><ShieldCheck size={12}/> No access — least privilege</div>
                 )}
               </div>
@@ -259,13 +282,14 @@ export default function AppLayout() {
             <button onClick={()=>{ const r=simulateSync(); setQueueCount(loadQueue().filter(q=>q.status==='pending'||q.status==='retrying').length); setLastSync(getLastSync()) }} className={cn("px-2 py-1 rounded-full font-bold border text-xs", offline? "bg-amber-500 text-white border-amber-600" : "bg-white/10 text-white border-white/20")}>{offline? `${queueCount} queued`:`Synced${lastSync? ' • '+new Date(lastSync).toLocaleTimeString():''}`}</button>
           </div>
           <div className="bg-teal/20 border border-teal/30 rounded-xl p-3 flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-navy font-bold text-xs" aria-hidden>TA</div>
+            <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-navy font-bold text-xs" aria-hidden>{user ? user.initials : 'TA'}</div>
             <div className="flex-1 min-w-0">
-              <div className="text-sm font-semibold leading-none">Tola Adeyemi</div>
-              <div className="text-xs text-white/60">{role} • Ikeja Mall • Till 01</div>
+              <div className="text-sm font-semibold leading-none">{user ? user.name : 'Tola Adeyemi'}</div>
+              <div className="text-xs text-white/60 truncate">{user ? `${user.role} • ${user.branch}` : `${role} • ${branch}`}</div>
             </div>
-            <LogOut size={16} className="text-white/60 cursor-pointer hover:text-white" onClick={()=>nav('/login')} aria-label="Sign out" />
+            <LogOut size={16} className="text-white/60 cursor-pointer hover:text-white" onClick={()=>{ logout(); nav('/login') }} aria-label="Sign out" />
           </div>
+          {user && <div className="text-[11px] text-white/50 px-1">Login: <b className="text-white/80">{user.email}</b> • <button onClick={()=> nav('/login')} className="underline">Switch dashboard</button></div>}
         </div>
       </aside>
 

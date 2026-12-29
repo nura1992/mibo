@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom'
 import { Card, CardHeader, CardTitle, CardContent, Badge } from '../../components/ui'
-import { LayoutDashboard, ShieldCheck, ShoppingBag, Boxes, Wallet, Truck, Package, Users, ChefHat, Server, Eye, Lock, Store, Building2 } from 'lucide-react'
+import { LayoutDashboard, ShieldCheck, ShoppingBag, Boxes, Wallet, Truck, Package, Users, ChefHat, Server, Eye, Lock, Store, Building2, KeyRound } from 'lucide-react'
 import { useRole } from '../../context/RoleContext'
-import { canAccess } from '../../context/RoleContext'
+import { useAuth } from '../../context/AuthContext'
+import { demoAccounts } from '../../lib/demoAccounts'
 
 const dashboards = [
   { path: '/app/dashboards/owner', title: 'Business Owner', desc: 'Consolidated KPIs, branch compare, approvals, risks', icon: LayoutDashboard, color: 'bg-navy text-white', roles: ['Owner'], plan: 'All plans' },
@@ -21,48 +22,68 @@ const dashboards = [
 
 export default function Hub() {
   const { role, branch } = useRole()
-  const visible = dashboards // hub shows all for discovery; per-card badge shows access
+  const { user } = useAuth()
+  const visible = dashboards
   return (
     <div className="space-y-6">
       <div>
         <div className="inline-flex items-center gap-2 text-xs font-bold tracking-widest uppercase text-muted border px-3 py-1 rounded-full bg-white"><LayoutDashboard size={12}/> Dashboards • Separated per blueprint §7</div>
         <h1 className="text-[24px] font-black tracking-tight text-navy mt-2">Dashboards</h1>
-        <p className="text-sm text-muted max-w-[780px]">One universal dashboard <b>shell</b>, with <b>navigations and widgets assembled</b> from role permissions, branch scope, industry pack and plan entitlements. Each role gets its own dashboard view below — click to open. Do not create separate duplicated applications, but separate dashboard views per role — as requested.</p>
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs"><span className="bg-navy text-white px-2.5 py-1 rounded-full font-bold">You: {role}</span><span className="bg-white border px-2.5 py-1 rounded-full">Branch: {branch}</span><span className="bg-white border px-2.5 py-1 rounded-full">Tenant: Bulk Mart Ikeja • bulkmart.ng</span><span className="text-muted">•</span><Link to="/app" className="text-teal font-semibold hover:underline">Universal auto (your role) →</Link></div>
+        <p className="text-sm text-muted max-w-[780px]">One universal shell, <b>one login = one dashboard</b> with <b>only its modules</b>. Pick your dashboard below — sidebar filters instantly, no mix-ups. Change via <Link to="/login" className="text-teal font-bold underline">/login</Link> picker.</p>
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+          <span className="bg-navy text-white px-2.5 py-1 rounded-full font-bold">You: {user ? `${user.dashboardLabel} • ${user.role}` : role}</span>
+          <span className="bg-white border px-2.5 py-1 rounded-full">Branch: {branch}</span>
+          <span className="bg-white border px-2.5 py-1 rounded-full">Tenant: Bulk Mart Ikeja • bulkmart.ng</span>
+          {user && <span className="bg-teal text-white px-2.5 py-1 rounded-full font-bold">{user.modules.length} modules • {user.email}</span>}
+          <span className="text-muted">•</span><Link to="/login" className="text-teal font-semibold hover:underline">Switch dashboard →</Link>
+        </div>
       </div>
 
-      <div className="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 text-xs text-amber-800 flex items-center gap-2"><Lock size={12}/> RBAC is deny-by-default and checked server-side. Navigation is role-filtered, but API will still enforce. Attempting to view a dashboard out of scope shows a scoped empty state with upgrade/audit hint.</div>
+      {user && (
+        <div className="bg-white border-2 border-navy rounded-2xl px-4 py-3 flex flex-wrap items-center gap-3">
+          <div className={`w-9 h-9 rounded-xl flex items-center justify-center text-white ${user.color}`}><KeyRound size={16}/></div>
+          <div>
+            <div className="text-sm font-black text-navy">Your dashboard: {user.dashboardLabel}</div>
+            <div className="text-xs text-muted">{user.description} • Modules: {user.modules.join(' • ')}</div>
+          </div>
+          <Link to={user.dashboardPath} className="ml-auto px-4 py-2 bg-navy text-white rounded-xl text-sm font-bold">Go to my dashboard →</Link>
+        </div>
+      )}
+
+      <div className="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 text-xs text-amber-800 flex items-center gap-2"><Lock size={12}/> Auth is dashboard-scoped: your sidebar only shows <b>{user ? user.modules.join(', ') : 'your dashboard modules'}</b>. Other modules/routes render a locked state (ModuleGuard). Server would still enforce RBAC + RLS.</div>
 
       <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-5">
         {visible.map(d=> {
-          const allowed = canAccess(role as any, d.title === 'Business Owner' ? 'Dashboard' : d.title === 'Branch Manager' ? 'Dashboard' : d.title === 'Platform Super Admin' ? 'Platform' : d.title === 'Bakery — Production' ? 'Bakery / Production' : d.title === 'Warehouse Manager' ? 'Logistics & Waybill' : d.title) || role==='Owner' || d.roles.includes(role)
-          // simplified: Owner sees all, each role sees own + hub; we tint locked cards
-          const locked = role!=='Owner' && role!=='Super Admin' && !d.roles.includes(role) && d.title!=='Cashier' // allow cashier preview
+          const isMine = user ? user.dashboardPath===d.path : false
+          const locked = user ? (user.role==='Owner' ? false : user.dashboardPath!==d.path && d.path!=='/app/dashboards') : false
+          // for display, if no user, show role-based hint
+          const acc = demoAccounts.find(a=> a.dashboardPath===d.path)
           return (
-            <Link key={d.path} to={d.path} className={`group rounded-2xl border bg-white p-5 hover:shadow-card-hover transition flex flex-col gap-3 ${locked ? 'opacity-60' : ''}`}>
+            <Link key={d.path} to={d.path} className={`group rounded-2xl border bg-white p-5 hover:shadow-card-hover transition flex flex-col gap-3 ${locked ? 'opacity-55' : ''} ${isMine ? 'ring-2 ring-navy' : ''}`}>
               <div className="flex items-center justify-between">
                 <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${d.color}`}><d.icon size={18}/></div>
-                {locked ? <Badge variant="default">No access — {d.plan}</Badge> : <Badge variant="success">Open →</Badge>}
+                {isMine ? <Badge variant="success">Your dashboard</Badge> : locked ? <Badge variant="default">Locked — switch login</Badge> : <Badge variant="success">Open →</Badge>}
               </div>
               <div>
-                <div className="font-black text-navy">{d.title}</div>
+                <div className="font-black text-navy flex items-center gap-2">{d.title} {isMine && <span className="text-[10px] bg-navy text-white px-1.5 py-0.5 rounded-full">YOU</span>}</div>
                 <div className="text-xs text-muted mt-1 leading-relaxed">{d.desc}</div>
               </div>
+              {acc && <div className="flex flex-wrap gap-1"><span className="text-[10px] bg-soft border px-2 py-0.5 rounded-full font-bold text-navy">{acc.email}</span><span className="text-[10px] bg-soft border px-2 py-0.5 rounded-full text-muted">demo123</span><span className="text-[10px] bg-navy text-white px-2 py-0.5 rounded-full">{acc.modules.length} modules</span></div>}
+              {acc && <div className="flex flex-wrap gap-1">{acc.features.slice(0,2).map(f=> <span key={f} className="text-[10px] bg-soft px-2 py-0.5 rounded-full text-muted">{f}</span>)}</div>}
               <div className="mt-auto flex items-center gap-2 text-xs">
                 <span className="bg-soft border px-2 py-1 rounded-full text-muted">{d.roles.join(' / ')}</span>
                 <span className="text-muted">{d.plan}</span>
               </div>
-              <div className="text-xs text-teal font-semibold group-hover:underline flex items-center gap-1"><Eye size={12}/> View dashboard</div>
+              <div className="text-xs text-teal font-semibold group-hover:underline flex items-center gap-1"><Eye size={12}/> {locked ? 'View (will show locked state)' : 'View dashboard'}</div>
             </Link>
           )
         })}
       </div>
 
-      <Card className="p-4"><CardHeader className="p-0 pb-2"><CardTitle>How separation works</CardTitle><Badge variant="info">Blueprint §7 + §15</Badge></CardHeader><CardContent className="text-xs text-muted leading-relaxed p-0">
-        • <b>Universal shell</b> (`AppLayout`) stays single — auth → tenant resolver → RBAC/policy checks → domain service. <br/>
-        • Each dashboard is its own route/component with its own KPIs, charts, alerts and links — no duplicated codebase, just role-scoped composition. <br/>
-        • Owner sees all; each role's nav is filtered by `roleNavAllow`; `scope=branch` visible in header; widgets link to filtered detail views and respect permission. <br/>
-        • Use <b>All dashboards</b> to jump between views; direct URL also works (e.g. <code>/app/dashboards/cashier</code>).
+      <Card className="p-4"><CardHeader className="p-0 pb-2"><CardTitle>How dashboard-scoped auth works</CardTitle><Badge variant="info">Blueprint §7 + §15</Badge></CardHeader><CardContent className="text-xs text-muted leading-relaxed p-0 space-y-1">
+        <div>• <b>One login → one dashboard → only its modules</b>. Pick a card at <Link to="/login" className="text-teal underline">/login</Link> (email shown on card, password demo123). You land on that dashboard; sidebar shows only its modules. Try Cashier (2 modules) vs Owner (20 modules).</div>
+        <div>• <b>ModuleGuard</b> on every operational route: if you open a route not in your modules, you see a “Module not in your dashboard” locked state with link back — no silent mix-up.</div>
+        <div>• <b>Owner sees all</b> by design (group oversight); all other roles are strictly scoped to their dashboard. Switch anytime via <code>/login</code>.</div>
       </CardContent></Card>
     </div>
   )
