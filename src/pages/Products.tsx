@@ -289,6 +289,11 @@ export default function Products() {
   const [showImport,setShowImport]=useState(false)
   const [csvPreview,setCsvPreview]=useState<any[]>([])
   const [csvError,setCsvError]=useState<string|null>(null)
+  const [csvQ,setCsvQ]=useState('')
+  const [csvCat,setCsvCat]=useState('All')
+  const [csvUom,setCsvUom]=useState('All')
+  const [csvIssue,setCsvIssue]=useState<'All'|'Valid'|'Missing price'|'Missing expiry/size'|'Duplicate barcode'>('All')
+  const [csvSelected,setCsvSelected]=useState<Set<number>>(new Set())
   const fileRef = useRef<HTMLInputElement>(null)
   const downloadSample = () => {
     const csv = `name,category,price,cost,stock,uom,cartons,pcsPerCarton,yards,setCount,setItems,shoeSize,weightKg,expiryDate,barcode,supplier,reorderLevel\n"Peak Milk 400g",Beverages,700,520,48,PCS,,,,,,,5449000000996,Nestlé Nigeria,20\n"Ankara Men 6 yards",Fashion - Men Materials,15000,11000,60,Yards,,,6,,,,5449000000997,Men Material Hub,10\n"Nike Air Max — EU 42",Fashion - Shoes,45000,32000,12,Pair,,,,,EU 42,,5449000000998,Shoe World,5\n"Tomatoes (Per KG)",Fresh Produce,1200,800,25,KG,,,,25,,2027-01-10,5449000000999,Market Fresh,10\n"Amoxicillin 500mg",Pharmacy,2500,1800,100,PCS,,,,,,2027-06-15,5449000001000,Emzor Pharma,20\n"Indomie Carton 40x70g",Groceries,3200,2800,120,Carton,10,12,,,,,,5449000001001,Dangote Foods,40`
@@ -356,16 +361,51 @@ export default function Products() {
           }
         })
         setCsvPreview(parsed)
+        setCsvQ(''); setCsvCat('All'); setCsvUom('All'); setCsvIssue('All')
+        setCsvSelected(new Set(parsed.map((_:any,i:number)=> i)))
         if(parsed.length===0) setCsvError('No valid rows found (need name column)')
       }catch(err:any){ setCsvError(err.message) }
     }
     reader.readAsText(file)
     e.target.value=''
   }
+  const csvCategories = useMemo(()=> [...new Set(csvPreview.map(r=> r.category).filter(Boolean))], [csvPreview])
+  const csvUoms = useMemo(()=> [...new Set(csvPreview.map(r=> r.uom).filter(Boolean))], [csvPreview])
+  const csvDuplicateBarcodes = useMemo(()=>{
+    const counts: Record<string,number> = {}
+    csvPreview.forEach(r=> { if(r.barcode) counts[r.barcode]=(counts[r.barcode]||0)+1 })
+    const dup = new Set(Object.keys(counts).filter(k=> counts[k]>1))
+    // also against existing products
+    const existing = new Set(products.map((p:any)=> p.barcode).filter(Boolean))
+    csvPreview.forEach(r=> { if(r.barcode && existing.has(r.barcode)) dup.add(r.barcode) })
+    return dup
+  }, [csvPreview, products])
+  const csvRowIssue = (r:any): string | null => {
+    if(!r.price || Number(r.price)<=0) return 'Missing price'
+    const cfg = getCategoryConfig(r.category)
+    if(cfg?.extras.includes('expiryDate') && !r.expiryDate) return 'Missing expiry/size'
+    if(r.category==='Fashion - Shoes' && !r.shoeSize) return 'Missing expiry/size'
+    if(r.barcode && csvDuplicateBarcodes.has(r.barcode)) return 'Duplicate barcode'
+    return null
+  }
+  const csvFiltered = useMemo(()=>{
+    return csvPreview.map((r,i)=> ({ r, i, issue: csvRowIssue(r) })).filter(({r,issue})=>{
+      if(csvQ && !`${r.name} ${r.category} ${r.barcode} ${r.uom}`.toLowerCase().includes(csvQ.toLowerCase())) return false
+      if(csvCat!=='All' && r.category!==csvCat) return false
+      if(csvUom!=='All' && r.uom!==csvUom) return false
+      if(csvIssue==='Valid' && issue) return false
+      if(csvIssue==='Missing price' && issue!=='Missing price') return false
+      if(csvIssue==='Missing expiry/size' && issue!=='Missing expiry/size') return false
+      if(csvIssue==='Duplicate barcode' && issue!=='Duplicate barcode') return false
+      return true
+    })
+  }, [csvPreview, csvQ, csvCat, csvUom, csvIssue, csvDuplicateBarcodes])
+  const csvFilteredSelectedCount = csvFiltered.filter(({i})=> csvSelected.has(i)).length
   const confirmImport = () => {
-    if(csvPreview.length===0) return
+    const toImport = csvPreview.filter((_,i)=> csvSelected.has(i))
+    if(toImport.length===0) return
     let added=0
-    csvPreview.forEach(row=>{
+    toImport.forEach(row=>{
       const id = `PR-${Math.floor(10000+Math.random()*90000)}`
       store.add('products', { id, ...row })
       added++
@@ -375,9 +415,10 @@ export default function Products() {
         return [{ id:`cat-${Date.now()+Math.random()}`, name: row.category, group:'General', count:1, status:'active' as const }, ...prev]
       })
     })
-    store.pushToast({ title:`Imported ${added} products`, desc:'CSV → catalogue • audit logged', variant:'success' })
+    store.pushToast({ title:`Imported ${added} products`, desc:`CSV → catalogue • ${toImport.length} selected of ${csvPreview.length} • audit logged`, variant:'success' })
     setShowImport(false)
     setCsvPreview([])
+    setCsvSelected(new Set())
   }
 
   return (
@@ -811,8 +852,8 @@ export default function Products() {
         </div>
       </Modal>
 
-      {/* Import CSV — active */}
-      <Modal open={showImport} onClose={()=> { setShowImport(false); setCsvPreview([]); setCsvError(null)}} title="Import Products — CSV" footer={<><Button variant="outline" onClick={()=> setShowImport(false)}>Close</Button><Button disabled={csvPreview.length===0} onClick={confirmImport}><Save size={14} className="mr-1.5"/> Import {csvPreview.length>0 ? `(${csvPreview.length})` : ''}</Button></>}>
+      {/* Import CSV — active with filtering */}
+      <Modal open={showImport} onClose={()=> { setShowImport(false); setCsvPreview([]); setCsvError(null); setCsvSelected(new Set()); setCsvQ(''); setCsvCat('All'); setCsvUom('All'); setCsvIssue('All')}} title="Import Products — CSV" footer={<><Button variant="outline" onClick={()=> { setShowImport(false); setCsvPreview([]); setCsvSelected(new Set())}}>Close</Button><Button disabled={csvSelected.size===0} onClick={confirmImport}><Save size={14} className="mr-1.5"/> Import selected ({csvSelected.size}/{csvPreview.length})</Button></>}>
         <div className="space-y-4">
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={downloadSample}><Download size={14} className="mr-1.5"/> Download sample CSV</Button>
@@ -821,26 +862,99 @@ export default function Products() {
           </div>
           <div className="p-3 bg-soft border rounded-xl text-xs text-muted">
             <div className="font-bold text-navy flex items-center gap-2"><FileSpreadsheet size={14}/> Expected columns: <span className="mono">name, category, price, cost, stock, uom, cartons, pcsPerCarton, yards, setCount, setItems, shoeSize, weightKg, expiryDate, barcode, supplier, reorderLevel</span></div>
-            <div className="mt-1">Fashion yards: uom=Yards,yards=60 • Shoes: uom=Pair,shoeSize=EU 42 • KG: uom=KG,weightKg=25 • Pharmacy/Food: expiryDate=YYYY-MM-DD.</div>
+            <div className="mt-1">Fashion yards: uom=Yards,yards=60 • Shoes: uom=Pair,shoeSize=EU 42 • KG: uom=KG,weightKg=25 • Pharmacy/Food: expiryDate=YYYY-MM-DD. Use filters below to review before import.</div>
           </div>
           {csvError && <div className="text-xs text-danger bg-red-50 border border-red-200 rounded-xl px-3 py-2">{csvError}</div>}
           {csvPreview.length>0 && (
-            <div className="border rounded-2xl overflow-hidden">
-              <div className="px-4 py-2 bg-soft border-b flex items-center justify-between">
-                <span className="text-sm font-bold text-navy">Preview • {csvPreview.length} rows</span>
-                <Button variant="outline" size="sm" className="h-7 text-xs" onClick={()=> setCsvPreview([])}><Trash2 size={12} className="mr-1"/> Clear</Button>
+            <>
+              {/* Summary chips */}
+              <div className="flex flex-wrap gap-2 text-xs">
+                <span className="px-2.5 py-1 bg-soft border rounded-full font-bold text-navy">{csvPreview.length} loaded</span>
+                <span className="px-2.5 py-1 bg-teal-50 border border-teal-200 text-teal-700 rounded-full font-bold">{csvPreview.filter(r=> !csvRowIssue(r)).length} valid</span>
+                {csvPreview.filter(r=> csvRowIssue(r)).length>0 && <span className="px-2.5 py-1 bg-amber-50 border border-amber-200 text-amber-700 rounded-full font-bold">{csvPreview.filter(r=> csvRowIssue(r)).length} with issues</span>}
+                {csvDuplicateBarcodes.size>0 && <span className="px-2.5 py-1 bg-red-50 border border-red-200 text-danger rounded-full font-bold">⚠ {csvDuplicateBarcodes.size} duplicate barcode(s)</span>}
+                <span className="px-2.5 py-1 bg-white border rounded-full"><span className="font-bold">{csvSelected.size}</span> selected</span>
+                <span className="px-2.5 py-1 bg-white border rounded-full">filtered <span className="font-bold">{csvFiltered.length}</span> shown</span>
               </div>
-              <div className="overflow-auto max-h-[300px]">
-                <table className="w-full text-xs">
-                  <thead className="bg-soft sticky top-0"><tr><th className="px-2 py-2 text-left">Name</th><th className="px-2 py-2">Category</th><th className="px-2 py-2 text-right">Price</th><th className="px-2 py-2 text-right">Stock</th><th className="px-2 py-2">UOM</th><th className="px-2 py-2">Extra</th></tr></thead>
-                  <tbody className="divide-y">
-                    {csvPreview.map((r,i)=> <tr key={i}><td className="px-2 py-1.5 font-medium">{r.name}</td><td className="px-2 py-1.5">{r.category}</td><td className="px-2 py-1.5 text-right">{r.price}</td><td className="px-2 py-1.5 text-right">{r.stock} {r.uom==='Yards' ? 'yds' : r.uom==='KG' ? 'kg' : ''}</td><td className="px-2 py-1.5"><Badge variant="muted">{r.uom}</Badge></td><td className="px-2 py-1.5">{r.shoeSize || r.expiryDate || r.yards ? `${r.shoeSize||''} ${r.expiryDate||''} ${r.yards? r.yards+'yds':''}` : '—'}</td></tr>)}
-                  </tbody>
-                </table>
+              {/* Filters */}
+              <div className="p-3 bg-soft border rounded-xl space-y-3">
+                <div className="text-xs font-bold uppercase tracking-wide text-muted flex items-center gap-2">Filter preview <span className="ml-auto text-[11px] normal-case font-normal">{csvFilteredSelectedCount} selected in view</span></div>
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
+                  <div className="md:col-span-2">
+                    <div className="relative">
+                      <Search size={14} className="absolute left-2.5 top-2.5 text-muted"/>
+                      <input value={csvQ} onChange={e=> setCsvQ(e.target.value)} placeholder="Filter by name, barcode…" className="w-full pl-8 pr-3 py-2 bg-white border border-[#E5E7EB] rounded-xl text-sm outline-none focus:border-teal-600" />
+                    </div>
+                  </div>
+                  <select value={csvCat} onChange={e=> setCsvCat(e.target.value)} className="px-2.5 py-2 bg-white border border-[#E5E7EB] rounded-xl text-sm">
+                    <option value="All">All categories</option>
+                    {csvCategories.map(c=> <option key={c} value={c}>{c}</option>)}
+                  </select>
+                  <select value={csvUom} onChange={e=> setCsvUom(e.target.value)} className="px-2.5 py-2 bg-white border border-[#E5E7EB] rounded-xl text-sm">
+                    <option value="All">All UOMs</option>
+                    {csvUoms.map(u=> <option key={u} value={u}>{u}</option>)}
+                  </select>
+                </div>
+                <div className="flex flex-wrap gap-2 items-center">
+                  <select value={csvIssue} onChange={e=> setCsvIssue(e.target.value as any)} className="px-2.5 py-2 bg-white border border-[#E5E7EB] rounded-xl text-sm">
+                    <option value="All">All rows</option>
+                    <option value="Valid">✓ Valid only</option>
+                    <option value="Missing price">Missing price</option>
+                    <option value="Missing expiry/size">Missing expiry / size</option>
+                    <option value="Duplicate barcode">Duplicate barcode</option>
+                  </select>
+                  <Button variant="outline" size="sm" className="h-8 text-xs" onClick={()=> { setCsvQ(''); setCsvCat('All'); setCsvUom('All'); setCsvIssue('All')}}><X size={12} className="mr-1"/> Clear filters</Button>
+                  <div className="ml-auto flex gap-2">
+                    <Button variant="outline" size="sm" className="h-8 text-xs" onClick={()=> setCsvSelected(new Set(csvFiltered.map(f=> f.i)))}>Select filtered ({csvFiltered.length})</Button>
+                    <Button variant="outline" size="sm" className="h-8 text-xs" onClick={()=> setCsvSelected(prev=>{ const n=new Set(prev); csvFiltered.forEach(f=> n.delete(f.i)); return n})}>Deselect filtered</Button>
+                    <Button variant="outline" size="sm" className="h-8 text-xs" onClick={()=> setCsvSelected(new Set(csvPreview.map((_,i)=>i)))}>Select all</Button>
+                  </div>
+                </div>
               </div>
-            </div>
+              <div className="border rounded-2xl overflow-hidden">
+                <div className="px-4 py-2 bg-soft border-b flex items-center justify-between">
+                  <span className="text-sm font-bold text-navy">Preview • {csvFiltered.length} of {csvPreview.length} rows {csvFiltered.length!==csvPreview.length ? '(filtered)' : ''}</span>
+                  <div className="flex gap-2">
+                    <span className="text-xs text-muted hidden sm:inline">{csvFilteredSelectedCount} selected in view</span>
+                    <Button variant="outline" size="sm" className="h-7 text-xs" onClick={()=> { setCsvPreview([]); setCsvSelected(new Set())}}><Trash2 size={12} className="mr-1"/> Clear all</Button>
+                  </div>
+                </div>
+                <div className="overflow-auto max-h-[360px]">
+                  <table className="w-full text-xs">
+                    <thead className="bg-soft sticky top-0 z-[1]"><tr><th className="px-2 py-2"><input type="checkbox" checked={csvFiltered.length>0 && csvFiltered.every(f=> csvSelected.has(f.i))} onChange={e=>{ if(e.target.checked) setCsvSelected(prev=> new Set([...prev, ...csvFiltered.map(f=> f.i)])); else setCsvSelected(prev=>{ const n=new Set(prev); csvFiltered.forEach(f=> n.delete(f.i)); return n}) }} /></th><th className="px-2 py-2 text-left">Name</th><th className="px-2 py-2">Category</th><th className="px-2 py-2 text-right">Price</th><th className="px-2 py-2 text-right">Stock</th><th className="px-2 py-2">UOM</th><th className="px-2 py-2">Extra / Issue</th><th className="px-2 py-2 w-6"></th></tr></thead>
+                    <tbody className="divide-y">
+                      {csvFiltered.map(({r,i,issue})=> (
+                        <tr key={i} className={`${issue ? 'bg-amber-50/60' : 'hover:bg-soft/50'} ${csvSelected.has(i) ? '' : 'opacity-60'}`}>
+                          <td className="px-2 py-1.5 text-center"><input type="checkbox" checked={csvSelected.has(i)} onChange={e=> setCsvSelected(prev=>{ const n=new Set(prev); if(e.target.checked) n.add(i); else n.delete(i); return n})} /></td>
+                          <td className="px-2 py-1.5 font-medium">{r.name}</td>
+                          <td className="px-2 py-1.5">{r.category}</td>
+                          <td className={`px-2 py-1.5 text-right ${!r.price ? 'text-danger font-bold' : ''}`}>{r.price || '—'}</td>
+                          <td className="px-2 py-1.5 text-right">{r.stock} {r.uom==='Yards' ? 'yds' : r.uom==='KG' ? 'kg' : ''}</td>
+                          <td className="px-2 py-1.5"><Badge variant="muted">{r.uom}</Badge></td>
+                          <td className="px-2 py-1.5">
+                            <span className="inline-flex gap-1 flex-wrap">
+                              {r.shoeSize ? <span className="px-1.5 py-0.5 bg-purple-50 border border-purple-200 rounded-full">{r.shoeSize}</span> : null}
+                              {r.expiryDate ? <span className="px-1.5 py-0.5 bg-amber-50 border border-amber-200 rounded-full">{r.expiryDate}</span> : null}
+                              {r.yards ? <span className="px-1.5 py-0.5 bg-white border rounded-full">{r.yards}yds</span> : null}
+                              {!r.shoeSize && !r.expiryDate && !r.yards ? '—' : null}
+                            </span>
+                            {issue && <div className="text-[11px] text-amber-700 font-semibold mt-0.5">⚠ {issue}</div>}
+                          </td>
+                          <td className="px-2 py-1.5"><button onClick={()=> setCsvPreview(prev=> prev.filter((_,idx)=> idx!==i))} className="p-1 hover:bg-white rounded"><X size={12}/></button></td>
+                        </tr>
+                      ))}
+                      {csvFiltered.length===0 && <tr><td colSpan={8} className="px-4 py-8 text-center text-muted">No rows match filters — adjust search / category / UOM / issue.</td></tr>}
+                    </tbody>
+                  </table>
+                </div>
+                <div className="px-3 py-2 bg-soft border-t text-xs text-muted flex justify-between">
+                  <span>{csvSelected.size} selected will be imported • unselected rows are skipped • issues still importable but flagged</span>
+                  <span>Import respects filters via selection</span>
+                </div>
+              </div>
+            </>
           )}
-          {csvPreview.length===0 && <div className="text-xs text-muted text-center py-6 border-2 border-dashed rounded-2xl bg-soft/30">No file yet — sample shows Fashion/Pharmacy/KG examples.</div>}
+          {csvPreview.length===0 && <div className="text-xs text-muted text-center py-6 border-2 border-dashed rounded-2xl bg-soft/30">No file yet — sample shows Fashion/Pharmacy/KG examples. After loading, filter by search, category, UOM, or issue before importing.</div>}
         </div>
       </Modal>
 
