@@ -4,10 +4,11 @@ import App from './App'
 import './index.css'
 import { registerPWA } from './lib/pwa'
 import ErrorBoundary from './components/ErrorBoundary'
+import { StoreProvider } from './lib/store'
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <ErrorBoundary><App /></ErrorBoundary>
+    <ErrorBoundary><StoreProvider><App /></StoreProvider></ErrorBoundary>
   </React.StrictMode>,
 )
 
