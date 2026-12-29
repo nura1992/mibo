@@ -23,19 +23,24 @@ const dashboards = [
 export default function Hub() {
   const { role, branch } = useRole()
   const { user } = useAuth()
-  const visible = dashboards
+  const visible = (()=> {
+    if(!user) return dashboards
+    if(user.role==='Owner') return dashboards.filter(d=> d.roles.includes('Owner') || d.roles.includes(user.role))
+    // strict isolation: only your dashboard
+    return dashboards.filter(d=> d.path===user.dashboardPath)
+  })()
   return (
     <div className="space-y-6">
       <div>
         <div className="inline-flex items-center gap-2 text-xs font-bold tracking-widest uppercase text-muted border px-3 py-1 rounded-full bg-white"><LayoutDashboard size={12}/> Dashboards • Separated per blueprint §7</div>
         <h1 className="text-[24px] font-black tracking-tight text-navy mt-2">Dashboards</h1>
-        <p className="text-sm text-muted max-w-[780px]">One universal shell, <b>one login = one dashboard</b> with <b>only its modules</b>. Pick your dashboard below — sidebar filters instantly, no mix-ups. Change via <Link to="/login" className="text-teal font-bold underline">/login</Link> picker.</p>
+        <p className="text-sm text-muted max-w-[780px]">Isolation enforced: you see <b>only your dashboard and its modules</b>. No in-dashboard switching — sign out and pick another card at <Link to="/login" className="text-teal font-bold underline">/login</Link> (password demo123) to use another role.</p>
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
           <span className="bg-navy text-white px-2.5 py-1 rounded-full font-bold">You: {user ? `${user.dashboardLabel} • ${user.role}` : role}</span>
           <span className="bg-white border px-2.5 py-1 rounded-full">Branch: {branch}</span>
           <span className="bg-white border px-2.5 py-1 rounded-full">Tenant: Bulk Mart Ikeja • bulkmart.ng</span>
           {user && <span className="bg-teal text-white px-2.5 py-1 rounded-full font-bold">{user.modules.length} modules • {user.email}</span>}
-          <span className="text-muted">•</span><Link to="/login" className="text-teal font-semibold hover:underline">Switch dashboard →</Link>
+          <span className="text-muted">•</span><span className="text-muted">Isolated • no cross-dashboard nav</span>
         </div>
       </div>
 
@@ -46,16 +51,17 @@ export default function Hub() {
             <div className="text-sm font-black text-navy">Your dashboard: {user.dashboardLabel}</div>
             <div className="text-xs text-muted">{user.description} • Modules: {user.modules.join(' • ')}</div>
           </div>
-          <Link to={user.dashboardPath} className="ml-auto px-4 py-2 bg-navy text-white rounded-xl text-sm font-bold">Go to my dashboard →</Link>
+          <Link to={user.dashboardPath} className="ml-auto px-4 py-2 bg-navy text-white rounded-xl text-sm font-bold">Open my dashboard →</Link>
         </div>
       )}
 
-      <div className="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 text-xs text-amber-800 flex items-center gap-2"><Lock size={12}/> Auth is dashboard-scoped: your sidebar only shows <b>{user ? user.modules.join(', ') : 'your dashboard modules'}</b>. Other modules/routes render a locked state (ModuleGuard). Server would still enforce RBAC + RLS.</div>
+      <div className="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 text-xs text-amber-800 flex items-center gap-2"><Lock size={12}/> Strict isolation: sidebar = only your assigned modules. No switching inside dashboard — sign out to choose another at <b>/login</b>. ModuleGuard blocks other routes.</div>
 
+      {visible.length===1 && user && <div className="bg-white border rounded-xl px-4 py-3 text-xs text-muted">Showing only <b>{user.dashboardLabel}</b> — your isolated dashboard. To try another role, sign out and sign in with its dedicated login at /login.</div>}
       <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-5">
         {visible.map(d=> {
           const isMine = user ? user.dashboardPath===d.path : false
-          const locked = user ? (user.role==='Owner' ? false : user.dashboardPath!==d.path && d.path!=='/app/dashboards') : false
+          const locked = false // isolation: other dashboards not shown; Owner sees all as allowed
           // for display, if no user, show role-based hint
           const acc = demoAccounts.find(a=> a.dashboardPath===d.path)
           return (
@@ -81,9 +87,9 @@ export default function Hub() {
       </div>
 
       <Card className="p-4"><CardHeader className="p-0 pb-2"><CardTitle>How dashboard-scoped auth works</CardTitle><Badge variant="info">Blueprint §7 + §15</Badge></CardHeader><CardContent className="text-xs text-muted leading-relaxed p-0 space-y-1">
-        <div>• <b>One login → one dashboard → only its modules</b>. Pick a card at <Link to="/login" className="text-teal underline">/login</Link> (email shown on card, password demo123). You land on that dashboard; sidebar shows only its modules. Try Cashier (2 modules) vs Owner (20 modules).</div>
-        <div>• <b>ModuleGuard</b> on every operational route: if you open a route not in your modules, you see a “Module not in your dashboard” locked state with link back — no silent mix-up.</div>
-        <div>• <b>Owner sees all</b> by design (group oversight); all other roles are strictly scoped to their dashboard. Switch anytime via <code>/login</code>.</div>
+        <div>• <b>One login → one isolated dashboard</b>. No cross-dashboard links inside — sidebar = only your assigned modules.</div>
+        <div>• <b>ModuleGuard + DashboardGuard</b> block any direct URL to another dashboard/module — you see a locked screen with Sign out guidance.</div>
+        <div>• Switch only by signing out and picking another login at <Link to="/login" className="text-teal underline">/login</Link>. Owner role is the exception (group oversight).</div>
       </CardContent></Card>
     </div>
   )

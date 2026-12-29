@@ -4,8 +4,8 @@ import {
   LayoutDashboard, ShoppingCart, Package, Boxes, Truck, Users, Wallet, UsersRound,
   ChefHat, MapPinned, RefreshCw, BarChart3, Settings, Bell, Search, Menu, X,
   Building2, ShieldCheck, CreditCard, LogOut, ChevronDown, ChevronRight, Zap, Wifi, WifiOff,
-  ClipboardCheck, Layers, Server, Download, Store, LayoutGrid, PanelLeftClose, PanelLeftOpen, ChevronsUpDown,
-  MoreHorizontal, ArrowRight, Sparkles, KeyRound, LogIn
+  ClipboardCheck, Layers, Server, Download, Store, LayoutGrid, PanelLeftClose, PanelLeftOpen,
+  MoreHorizontal, ArrowRight, Sparkles, KeyRound
 } from 'lucide-react'
 import { cn } from '../lib/utils'
 import PerfBadge from '../components/PerfBadge'
@@ -14,19 +14,6 @@ import { useRole } from '../context/RoleContext'
 import { useAuth } from '../context/AuthContext'
 import { sidebarConfigs, getSidebarConfig } from './sidebars'
 
-// Still keep a thin list for Owners who can switch
-const switchDashboardItems = [
-  { label: 'Owner — Consolidated', path: '/app/dashboards/owner' },
-  { label: 'Owner — Supermarket & Mall', path: '/app/dashboards/owner/supermarket-mall' },
-  { label: 'Manager — Supermarket', path: '/app/dashboards/manager/supermarket-mall' },
-  { label: 'Cashier — POS', path: '/app/dashboards/cashier' },
-  { label: 'Accountant', path: '/app/dashboards/accountant' },
-  { label: 'Warehouse', path: '/app/dashboards/warehouse' },
-  { label: 'Inventory', path: '/app/dashboards/inventory' },
-  { label: 'Marketer', path: '/app/dashboards/marketer' },
-  { label: 'Bakery', path: '/app/dashboards/bakery' },
-  { label: 'Platform', path: '/app/dashboards/platform' },
-]
 
 export default function AppLayout() {
   const { role, branch, setBranch } = useRole()
@@ -38,7 +25,6 @@ export default function AppLayout() {
   const [offline, setOffline] = useState(!navigator.onLine)
   const [showNotifs, setShowNotifs] = useState(false)
   const [showSearch, setShowSearch] = useState(false)
-  const [showSwitch, setShowSwitch] = useState(false)
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null)
   const [showInstall, setShowInstall] = useState(false)
   const [queueCount, setQueueCount] = useState(()=> loadQueue().filter(q=> q.status==='pending'||q.status==='retrying').length)
@@ -141,30 +127,12 @@ export default function AppLayout() {
             )}
           </div>
           {(!collapsed || isMobile) && user && (
-            <div className="relative mt-3 flex gap-1.5">
-              <button onClick={()=> nav(user.dashboardPath)} className="flex-1 bg-white text-navy text-xs font-bold px-2.5 py-2 rounded-xl flex items-center justify-center gap-1 hover:bg-soft">
-                <Sparkles size={12}/> Open
-              </button>
-              <button onClick={()=> setShowSwitch(v=>!v)} className="px-2.5 py-2 bg-white/10 border border-white/15 text-white rounded-xl text-xs font-bold flex items-center gap-1 hover:bg-white/15">
-                <ChevronsUpDown size={12}/> Switch {showSwitch ? <ChevronDown size={12}/> : <ChevronRight size={12}/>}
-              </button>
-            </div>
-          )}
-          {/* Switch dropdown */}
-          {showSwitch && (!collapsed || isMobile) && (
-            <div className="relative mt-2 bg-white text-navy rounded-xl border shadow-xl overflow-hidden">
-              <div className="px-3 py-2 text-[10px] font-bold tracking-widest uppercase text-muted border-b bg-soft/50">Switch dashboard</div>
-              <div className="max-h-[220px] overflow-auto p-1">
-                {switchDashboardItems.map(it=>(
-                  <button key={it.path} onClick={()=> { setShowSwitch(false); nav(it.path)}} className={cn("w-full text-left px-3 py-2 rounded-lg text-xs hover:bg-soft flex items-center justify-between", user?.dashboardPath===it.path && "bg-navy text-white hover:bg-navy")}>
-                    <span className="font-medium truncate">{it.label}</span>
-                    {user?.dashboardPath===it.path ? <span className="text-[10px] bg-white/20 px-1.5 py-0.5 rounded-full">current</span> : <ArrowRight size={12} className="text-muted"/>}
-                  </button>
-                ))}
+            <div className="relative mt-3">
+              <div className="text-[11px] bg-white/10 border border-white/10 rounded-xl px-2.5 py-2 flex items-center justify-between">
+                <span className="text-white/70 flex items-center gap-1.5"><KeyRound size={12}/> {user.email}</span>
+                <span className="text-[10px] bg-white text-navy px-1.5 py-0.5 rounded-full font-bold">{user.plan}</span>
               </div>
-              <div className="p-2 border-t bg-soft/30">
-                <button onClick={()=> nav('/login')} className="w-full py-2 bg-navy text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1"><LogIn size={12}/> Go to login picker →</button>
-              </div>
+              <div className="mt-1.5 text-[11px] text-white/50 text-center">Sign out at bottom to select a different dashboard</div>
             </div>
           )}
         </div>
@@ -235,18 +203,7 @@ export default function AppLayout() {
           )
         })}
 
-        {/* Mobile extra: link to all dashboards */}
-        {(!collapsed || isMobile) && (
-          <div className="pt-2 border-t border-white/10">
-            <div className="px-2.5 mb-1.5 text-[10px] tracking-[0.14em] font-semibold text-white/30 uppercase">Quick</div>
-            <button onClick={()=> nav('/app/dashboards')} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-white/70 hover:bg-white/10 hover:text-white">
-              <LayoutGrid size={18}/> <span className="flex-1 text-left">All Dashboards — Hub</span> <ArrowRight size={14} className="opacity-40"/>
-            </button>
-            <button onClick={()=> nav('/login')} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-white/70 hover:bg-white/10 hover:text-white">
-              <KeyRound size={18}/> <span className="flex-1 text-left">Login picker</span> <LogIn size={14} className="opacity-40"/>
-            </button>
-          </div>
-        )}
+        {/* No in-dashboard switching — isolated sidebar (only your modules) */}
       </div>
 
       {/* Footer */}
@@ -282,10 +239,7 @@ export default function AppLayout() {
           )}
         </div>
         {(!collapsed || isMobile) && user && (
-          <div className="flex items-center justify-between px-1">
-            <span className="text-[11px] text-white/40 truncate">{user.email}</span>
-            <button onClick={()=> nav('/login')} className="text-[11px] text-white/70 underline hover:text-white">Switch</button>
-          </div>
+          <div className="px-1 text-[10px] text-white/30 text-center">Use Sign out to change dashboard — isolation kept</div>
         )}
         {collapsed && !isMobile && (
           <button onClick={()=>{ logout(); nav('/login') }} className="w-full p-2 hover:bg-white/10 rounded-xl text-white/50 flex justify-center" title="Sign out"><LogOut size={16}/></button>

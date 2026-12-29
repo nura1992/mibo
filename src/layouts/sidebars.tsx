@@ -66,7 +66,7 @@ export const sidebarConfigs: Record<string, SidebarConfig> = {
     icon: LayoutDashboard,
     heroDesc: 'Group P&L, branches, approvals — full 360° oversight.',
     groups: [
-      { title: 'Overview', items: [R.myDashboard, R.allDashboards, R.analytics] },
+      { title: 'Overview', items: [R.myDashboard, R.analytics] },
       { title: 'Store Operations', items: [R.pos, R.products, R.inventory, R.warehouseBins, R.procurement] },
       { title: 'Business', items: [R.crm, R.finance, R.hr, R.commissions, R.branches] },
       { title: 'Supply Chain', items: [R.bakery, R.logistics, R.returns, R.offline] },
@@ -83,7 +83,7 @@ export const sidebarConfigs: Record<string, SidebarConfig> = {
     icon: Building2,
     heroDesc: 'Supermarket portfolio — consolidated P&L, shrink, promo ROI.',
     groups: [
-      { title: 'Portfolio', items: [R.myDashboard, R.allDashboards, R.analytics, R.branches] },
+      { title: 'Portfolio', items: [R.myDashboard, R.analytics, R.branches] },
       { title: 'Sales & Customers', items: [R.pos, R.crm, R.returns] },
       { title: 'Merchandising', items: [R.products, R.inventory, R.warehouseBins, R.procurement] },
       { title: 'Operations', items: [R.logistics, R.offline, R.finance, R.hr] },
@@ -100,7 +100,7 @@ export const sidebarConfigs: Record<string, SidebarConfig> = {
     icon: Store,
     heroDesc: 'Daily supermarket ops — tills, perishables, promos.',
     groups: [
-      { title: 'Today', items: [R.myDashboard, R.allDashboards, R.pos, R.analytics] },
+      { title: 'Today', items: [R.myDashboard, R.pos, R.analytics] },
       { title: 'Store', items: [R.products, R.inventory, R.procurement, R.returns] },
       { title: 'People & Place', items: [R.crm, R.branches, R.offline] },
       { title: 'Control', items: [R.audit, R.settings] },
@@ -116,7 +116,7 @@ export const sidebarConfigs: Record<string, SidebarConfig> = {
     icon: ShieldCheck,
     heroDesc: 'Branch sales, stock alerts & shift operations.',
     groups: [
-      { title: 'Branch Today', items: [R.myDashboard, R.allDashboards, R.pos, R.analytics] },
+      { title: 'Branch Today', items: [R.myDashboard, R.pos, R.analytics] },
       { title: 'Catalog & Stock', items: [R.products, R.inventory, R.procurement] },
       { title: 'Business', items: [R.crm, R.returns, R.branches, R.offline] },
       { title: 'Control', items: [R.audit, R.settings] },
@@ -146,7 +146,7 @@ export const sidebarConfigs: Record<string, SidebarConfig> = {
     icon: Wallet,
     heroDesc: 'Ledgers, receivables & reconciliation.',
     groups: [
-      { title: 'Overview', items: [R.myDashboard, R.allDashboards, R.analytics] },
+      { title: 'Overview', items: [R.myDashboard, R.analytics] },
       { title: 'Finance', items: [R.finance, R.crm] },
       { title: 'Control', items: [R.audit, R.settings] },
     ]
@@ -161,7 +161,7 @@ export const sidebarConfigs: Record<string, SidebarConfig> = {
     icon: Truck,
     heroDesc: 'Receipt to dispatch — bins, picks, waybills.',
     groups: [
-      { title: 'Warehouse Ops', items: [R.myDashboard, R.allDashboards, R.warehouseBins, R.inventory] },
+      { title: 'Warehouse Ops', items: [R.myDashboard, R.warehouseBins, R.inventory] },
       { title: 'Supply', items: [R.procurement, R.logistics, R.branches, R.offline] },
       { title: 'Insights', items: [R.analytics, R.settings] },
     ]
@@ -176,7 +176,7 @@ export const sidebarConfigs: Record<string, SidebarConfig> = {
     icon: Package,
     heroDesc: 'Catalogue, batches & FEFO valuation.',
     groups: [
-      { title: 'Catalog', items: [R.myDashboard, R.allDashboards, R.products, R.inventory] },
+      { title: 'Catalog', items: [R.myDashboard, R.products, R.inventory] },
       { title: 'Warehouse', items: [R.warehouseBins, R.analytics] },
       { title: 'Manage', items: [R.settings] },
     ]
@@ -191,7 +191,7 @@ export const sidebarConfigs: Record<string, SidebarConfig> = {
     icon: Users,
     heroDesc: 'Assigned pipeline — leads, sales & commissions.',
     groups: [
-      { title: 'Pipeline', items: [R.myDashboard, R.allDashboards, R.crm, R.commissions] },
+      { title: 'Pipeline', items: [R.myDashboard, R.crm, R.commissions] },
       { title: 'Performance', items: [R.analytics, R.settings] },
     ]
   },
@@ -205,7 +205,7 @@ export const sidebarConfigs: Record<string, SidebarConfig> = {
     icon: ChefHat,
     heroDesc: 'BOM, work orders & outlet allocation.',
     groups: [
-      { title: 'Production', items: [R.myDashboard, R.allDashboards, R.bakery, R.inventory] },
+      { title: 'Production', items: [R.myDashboard, R.bakery, R.inventory] },
       { title: 'Storefront', items: [R.products, R.logistics, R.branches] },
       { title: 'Insights', items: [R.analytics, R.settings] },
     ]
@@ -220,7 +220,7 @@ export const sidebarConfigs: Record<string, SidebarConfig> = {
     icon: Server,
     heroDesc: 'Tenants, plans & health — no tenant data.',
     groups: [
-      { title: 'Platform', items: [R.myDashboard, R.allDashboards, R.platform, R.audit, R.settings] },
+      { title: 'Platform', items: [R.myDashboard, R.platform, R.audit, R.settings] },
     ]
   },
 }

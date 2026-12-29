@@ -69,13 +69,34 @@ function ModuleGuard({ module, children }: { module: string, children: React.Rea
       <div className="bg-white border rounded-2xl p-8 text-center space-y-3">
         <div className="w-12 h-12 bg-amber-50 text-amber rounded-xl flex items-center justify-center mx-auto">🔒</div>
         <h2 className="font-black text-navy">Module not in your dashboard</h2>
-        <p className="text-sm text-muted max-w-[560px] mx-auto">You signed in as <b>{user.dashboardLabel}</b> ({user.role}). This module <b>{module}</b> is not assigned to this dashboard. Your sidebar shows only your modules — no mix-ups.</p>
-        <div className="flex justify-center gap-2"><a href={user.dashboardPath} className="px-4 py-2 bg-navy text-white rounded-xl text-sm font-bold">Go to my dashboard</a><a href="/login" className="px-4 py-2 border rounded-xl text-sm">Switch dashboard</a></div>
+        <p className="text-sm text-muted max-w-[560px] mx-auto">You signed in as <b>{user.dashboardLabel}</b> ({user.role}). This module <b>{module}</b> is not assigned to this dashboard. Your sidebar shows only your modules — strict isolation, no mix-ups.</p>
+        <div className="flex justify-center gap-2"><a href={user.dashboardPath} className="px-4 py-2 bg-navy text-white rounded-xl text-sm font-bold">Go to my dashboard</a><a href="/login" className="px-4 py-2 border rounded-xl text-sm">Sign out to switch</a></div>
         <div className="text-xs text-muted">Allowed modules: {user.modules.join(' • ')}</div>
       </div>
     )
   }
   return <>{children}</>
+}
+function DashboardGuard({ path, children }: { path: string, children: React.ReactNode }) {
+  const { user } = useAuth()
+  if (!user) return <Navigate to="/login" replace />
+  if (user.role === 'Owner') return <>{children}</>
+  if (user.dashboardPath === path) return <>{children}</>
+  if (path === '/app/dashboards' && user.role === 'Super Admin') return <>{children}</>
+  // allow hub for viewing own only, but dashboard-specific still blocked
+  if (path === '/app/dashboards') return <>{children}</>
+  return (
+    <div className="bg-white border rounded-2xl p-8 text-center space-y-4 max-w-[720px] mx-auto mt-6">
+      <div className="w-12 h-12 bg-red-50 text-danger rounded-xl flex items-center justify-center mx-auto">🔒</div>
+      <h2 className="font-black text-navy text-lg">Dashboard not assigned to your login</h2>
+      <p className="text-sm text-muted max-w-[560px] mx-auto">You signed in as <b>{user.dashboardLabel}</b> ({user.email}). This dashboard <b>{path}</b> belongs to another role. Each login is isolated to its own dashboard and modules — no in-dashboard switching.</p>
+      <div className="bg-soft border rounded-xl p-3 text-xs text-muted max-w-[560px] mx-auto">To use another dashboard, sign out and select its card at <b>/login</b> with its own email (password demo123). Strict per-dashboard isolation.</div>
+      <div className="flex justify-center gap-2">
+        <a href={user.dashboardPath} className="px-4 py-2 bg-navy text-white rounded-xl text-sm font-bold">Go to my dashboard</a>
+        <a href="/login" className="px-4 py-2 border rounded-xl text-sm">Sign out & switch</a>
+      </div>
+    </div>
+  )
 }
 
 export default function App() {
@@ -90,21 +111,21 @@ export default function App() {
           <Route path="/onboarding" element={<Onboarding />} />
           <Route path="/app" element={<RequireAuth><AppLayout /></RequireAuth>}>
             <Route index element={<Dashboard />} />
-            {/* Separated dashboards — each has its own route/view */}
+            {/* Separated dashboards — isolated: only your dashboard is reachable, Owner sees all */}
             <Route path="dashboards" element={<Hub />} />
-            <Route path="dashboards/owner" element={<OwnerDashboard />} />
-            <Route path="dashboards/owner/supermarket-mall" element={<SupermarketMallOwner />} />
-            <Route path="dashboards/owner/general" element={<OwnerDashboard />} />
-            <Route path="dashboards/manager" element={<ManagerHub />} />
-            <Route path="dashboards/manager/supermarket-mall" element={<SupermarketMallManager />} />
-            <Route path="dashboards/manager/general" element={<ManagerDashboard />} />
-            <Route path="dashboards/cashier" element={<CashierDashboard />} />
-            <Route path="dashboards/accountant" element={<AccountantDashboard />} />
-            <Route path="dashboards/warehouse" element={<WarehouseDashboard />} />
-            <Route path="dashboards/inventory" element={<InventoryDashboard />} />
-            <Route path="dashboards/marketer" element={<MarketerDashboard />} />
-            <Route path="dashboards/bakery" element={<BakeryDashboard />} />
-            <Route path="dashboards/platform" element={<SuperAdminDashboard />} />
+            <Route path="dashboards/owner" element={<DashboardGuard path="/app/dashboards/owner"><OwnerDashboard /></DashboardGuard>} />
+            <Route path="dashboards/owner/supermarket-mall" element={<DashboardGuard path="/app/dashboards/owner/supermarket-mall"><SupermarketMallOwner /></DashboardGuard>} />
+            <Route path="dashboards/owner/general" element={<DashboardGuard path="/app/dashboards/owner"><OwnerDashboard /></DashboardGuard>} />
+            <Route path="dashboards/manager" element={<DashboardGuard path="/app/dashboards/manager"><ManagerHub /></DashboardGuard>} />
+            <Route path="dashboards/manager/supermarket-mall" element={<DashboardGuard path="/app/dashboards/manager/supermarket-mall"><SupermarketMallManager /></DashboardGuard>} />
+            <Route path="dashboards/manager/general" element={<DashboardGuard path="/app/dashboards/manager/general"><ManagerDashboard /></DashboardGuard>} />
+            <Route path="dashboards/cashier" element={<DashboardGuard path="/app/dashboards/cashier"><CashierDashboard /></DashboardGuard>} />
+            <Route path="dashboards/accountant" element={<DashboardGuard path="/app/dashboards/accountant"><AccountantDashboard /></DashboardGuard>} />
+            <Route path="dashboards/warehouse" element={<DashboardGuard path="/app/dashboards/warehouse"><WarehouseDashboard /></DashboardGuard>} />
+            <Route path="dashboards/inventory" element={<DashboardGuard path="/app/dashboards/inventory"><InventoryDashboard /></DashboardGuard>} />
+            <Route path="dashboards/marketer" element={<DashboardGuard path="/app/dashboards/marketer"><MarketerDashboard /></DashboardGuard>} />
+            <Route path="dashboards/bakery" element={<DashboardGuard path="/app/dashboards/bakery"><BakeryDashboard /></DashboardGuard>} />
+            <Route path="dashboards/platform" element={<DashboardGuard path="/app/dashboards/platform"><SuperAdminDashboard /></DashboardGuard>} />
 
             <Route path="pos" element={<ModuleGuard module="POS Terminal"><POS /></ModuleGuard>} />
             <Route path="products" element={<ModuleGuard module="Products"><Products /></ModuleGuard>} />
