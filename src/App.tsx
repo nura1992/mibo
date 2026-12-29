@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import React, { Suspense, lazy } from 'react'
 import { TableSkeleton, ChartSkeleton, KPISkeleton, Skeleton } from './components/Skeletons'
+import { RoleProvider } from './context/RoleContext'
 
 const Landing = lazy(() => import('./pages/Landing'))
 const AppLayout = lazy(() => import('./layouts/AppLayout'))
@@ -40,8 +41,9 @@ function AppFallback() {
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <Suspense fallback={<AppFallback />}>
+    <RoleProvider>
+      <BrowserRouter>
+        <Suspense fallback={<AppFallback />}>
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
@@ -68,7 +70,8 @@ export default function App() {
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
-      </Suspense>
-    </BrowserRouter>
+        </Suspense>
+      </BrowserRouter>
+    </RoleProvider>
   )
 }

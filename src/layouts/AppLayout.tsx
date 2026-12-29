@@ -4,61 +4,59 @@ import {
   LayoutDashboard, ShoppingCart, Package, Boxes, Truck, Users, Wallet, UsersRound,
   ChefHat, MapPinned, RefreshCw, BarChart3, Settings, Bell, Search, Menu, X,
   Building2, ShieldCheck, CreditCard, LogOut, ChevronDown, Zap, Wifi, WifiOff,
-  WifiIcon, ClipboardCheck, Layers, BellRing, Server, Download, AlertTriangle
+  ClipboardCheck, Layers, Server, Download, AlertTriangle, Factory, Pill, Store
 } from 'lucide-react'
 import { cn } from '../lib/utils'
 import PerfBadge from '../components/PerfBadge'
 import { loadQueue, simulateSync, getLastSync } from '../lib/idempotency'
+import { useRole, roleLabels, canAccess } from '../context/RoleContext'
 
 const navGroups = [
   {
     title: 'Operations',
     items: [
-      { icon: LayoutDashboard, label: 'Dashboard', path: '/app' },
-      { icon: ShoppingCart, label: 'POS Terminal', path: '/app/pos', badge: 'Live' },
-      { icon: Package, label: 'Products', path: '/app/products' },
-      { icon: Boxes, label: 'Inventory', path: '/app/inventory' },
-      { icon: Truck, label: 'Procurement', path: '/app/procurement' },
-      { icon: ClipboardCheck, label: 'Warehouse Bins', path: '/app/inventory' },
+      { icon: LayoutDashboard, label: 'Dashboard', path: '/app', desc: 'KPI row, branch compare, approvals' },
+      { icon: ShoppingCart, label: 'POS Terminal', path: '/app/pos', badge: 'Live', desc: 'Till, discounts, suspended' },
+      { icon: Package, label: 'Products', path: '/app/products', desc: 'SKU, variants, barcodes' },
+      { icon: Boxes, label: 'Inventory', path: '/app/inventory', desc: 'Ledger, batches, expiry FEFO' },
+      { icon: Truck, label: 'Procurement', path: '/app/procurement', desc: 'PO, GRN, payables' },
+      { icon: ClipboardCheck, label: 'Warehouse Bins', path: '/app/inventory', desc: 'Bins, put-away, picking' },
     ]
   },
   {
     title: 'Business',
     items: [
-      { icon: Users, label: 'Customers & CRM', path: '/app/crm' },
-      { icon: Wallet, label: 'Finance', path: '/app/finance' },
-      { icon: UsersRound, label: 'HR & Payroll', path: '/app/hr' },
-      { icon: CreditCard, label: 'Commissions', path: '/app/commissions' },
+      { icon: Users, label: 'Customers & CRM', path: '/app/crm', desc: 'Debt, loyalty, credit' },
+      { icon: Wallet, label: 'Finance', path: '/app/finance', desc: 'Cash, receivable, journals' },
+      { icon: UsersRound, label: 'HR & Payroll', path: '/app/hr', desc: 'Staff, payroll, maker-checker' },
+      { icon: CreditCard, label: 'Commissions', path: '/app/commissions', desc: 'Attribution, accrual, payout' },
     ]
   },
   {
     title: 'Supply Chain',
     items: [
-      { icon: ChefHat, label: 'Bakery / Production', path: '/app/bakery' },
-      { icon: MapPinned, label: 'Logistics & Waybill', path: '/app/logistics' },
-      { icon: RefreshCw, label: 'Returns', path: '/app/returns' },
-      { icon: Building2, label: 'Branches', path: '/app/branches' },
-      { icon: Wifi, label: 'Offline Queue', path: '/app/offline', badge: '3' },
+      { icon: ChefHat, label: 'Bakery / Production', path: '/app/bakery', desc: 'BOM, WO, yield, wastage' },
+      { icon: MapPinned, label: 'Logistics & Waybill', path: '/app/logistics', desc: 'Dispatch, waybill, POD' },
+      { icon: RefreshCw, label: 'Returns', path: '/app/returns', desc: 'Refund, credit note, restock' },
+      { icon: Building2, label: 'Branches', path: '/app/branches', desc: 'Hierarchy, consolidated' },
+      { icon: Wifi, label: 'Offline Queue', path: '/app/offline', badge: '3', desc: 'PWA queue, idempotent sync' },
     ]
   },
   {
     title: 'Intelligence',
     items: [
-      { icon: BarChart3, label: 'Analytics', path: '/app/analytics' },
-      { icon: Layers, label: 'Stock Ledger', path: '/app/inventory' },
-      { icon: ShieldCheck, label: 'Audit & Security', path: '/app/audit' },
-      { icon: Server, label: 'Platform', path: '/app/platform', adminOnly: true },
-      { icon: Settings, label: 'Settings', path: '/app/settings' },
+      { icon: BarChart3, label: 'Analytics', path: '/app/analytics', desc: 'KPIs, BI, scheduled reports' },
+      { icon: Layers, label: 'Stock Ledger', path: '/app/inventory', desc: 'Immutable ledger' },
+      { icon: ShieldCheck, label: 'Audit & Security', path: '/app/audit', desc: 'Actor, branch, audit, IDOR tests' },
+      { icon: Server, label: 'Platform', path: '/app/platform', desc: 'Tenants, plans, health, abuse' },
+      { icon: Settings, label: 'Settings', path: '/app/settings', desc: 'Profile, RBAC, integrations' },
     ]
   },
 ]
 
-const roles = ['Owner','Manager','Cashier','Accountant','Warehouse Mgr','Inventory Mgr','Marketer']
-
 export default function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [branch, setBranch] = useState('Ikeja Mall • Till 01')
-  const [role, setRole] = useState('Owner')
+  const { role, setRole, branch, setBranch } = useRole()
   const [offline, setOffline] = useState(!navigator.onLine)
   const [showNotifs, setShowNotifs] = useState(false)
   const [showSearch, setShowSearch] = useState(false)
@@ -69,29 +67,23 @@ export default function AppLayout() {
   const loc = useLocation()
   const nav = useNavigate()
 
-  // Offline + PWA + queue sync
   useEffect(()=>{
     const goOnline = ()=> { setOffline(false); const r = simulateSync(); setQueueCount(loadQueue().filter(q=>q.status==='pending'||q.status==='retrying').length); setLastSync(getLastSync()); if(r.synced>0) console.log(`[MIBO sync] ${r.synced} synced`) }
     const goOffline = ()=> setOffline(true)
     window.addEventListener('online', goOnline)
     window.addEventListener('offline', goOffline)
     const id = setInterval(()=> { setQueueCount(loadQueue().filter(q=>q.status==='pending'||q.status==='retrying').length) }, 2000)
-    // PWA install prompt
     const onBeforeInstall = (e:any)=> { e.preventDefault(); setDeferredPrompt(e); setShowInstall(true) }
     window.addEventListener('beforeinstallprompt', onBeforeInstall as any)
     return ()=> { window.removeEventListener('online', goOnline); window.removeEventListener('offline', goOffline); window.removeEventListener('beforeinstallprompt', onBeforeInstall as any); clearInterval(id) }
   },[])
 
-  // Keyboard E2E — POS focus, suspend, search, branch switch
   useEffect(()=>{
     const onK = (e: KeyboardEvent)=> {
       if((e.metaKey||e.ctrlKey) && e.key.toLowerCase()==='k'){ e.preventDefault(); setShowSearch(true)}
       if(e.key==='F2'){ e.preventDefault(); nav('/app/pos')}
-      if(e.key==='F4'){ e.preventDefault(); // suspend
-        const evt = new CustomEvent('mibo:suspend'); window.dispatchEvent(evt)
-      }
+      if(e.key==='F4'){ e.preventDefault(); const evt = new CustomEvent('mibo:suspend'); window.dispatchEvent(evt)}
       if(e.key==='Escape' && showSearch) setShowSearch(false)
-      // Branch switch: Ctrl+1..4
       if((e.ctrlKey||e.metaKey) && ['1','2','3','4'].includes(e.key)) {
         const branches = ['Ikeja Mall • Till 01','Lekki Phase 1 • Till 02','Yaba Outlet • Till 01','Bakery Central • Production']
         const idx = parseInt(e.key)-1
@@ -100,43 +92,43 @@ export default function AppLayout() {
     }
     window.addEventListener('keydown', onK)
     return ()=> window.removeEventListener('keydown',onK)
-  },[nav, showSearch])
+  },[nav, showSearch, setBranch])
 
   return (
     <div className="min-h-screen bg-soft flex">
       {mobileOpen && <div className="fixed inset-0 bg-black/40 z-30 lg:hidden" onClick={()=>setMobileOpen(false)} />}
-      {/* Sidebar */}
       <aside className={cn("fixed lg:sticky top-0 left-0 z-40 h-screen w-[280px] bg-navy text-white flex flex-col transition-transform lg:translate-x-0", mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0")}>
         <div className="px-6 py-5 border-b border-white/10 flex items-center justify-between">
           <div className="flex items-center gap-3 cursor-pointer" onClick={()=>nav('/')}>
             <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center overflow-hidden">
-              <img src="/assets/primary-logo.png" alt="MIBO" className="w-10 h-10 object-contain rounded-xl" />
+              <img src="/assets/primary-logo.png" alt="MIBO - Manab Intelligent Business Operations" className="w-10 h-10 object-contain rounded-xl" />
             </div>
             <div>
               <div className="font-extrabold tracking-tight leading-none text-[15px]">MANAB-IBO</div>
               <div className="text-[10px] tracking-[0.14em] text-teal-400 font-semibold">INTELLIGENT OPERATIONS</div>
             </div>
           </div>
-          <button onClick={()=>setMobileOpen(false)} className="lg:hidden p-1.5 hover:bg-white/10 rounded-lg"><X size={18}/></button>
+          <button onClick={()=>setMobileOpen(false)} className="lg:hidden p-1.5 hover:bg-white/10 rounded-lg" aria-label="Close menu"><X size={18}/></button>
         </div>
 
         <div className="px-4 py-4 space-y-2">
-          <div className="bg-white/10 backdrop-blur rounded-xl p-3 flex items-center justify-between border border-white/10 cursor-pointer">
+          <div className="bg-white/10 backdrop-blur rounded-xl p-3 flex items-center justify-between border border-white/10">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg bg-teal flex items-center justify-center text-white font-bold text-xs">BM</div>
               <div>
                 <div className="text-xs font-semibold">Bulk Mart Ikeja</div>
-                <div className="text-[11px] text-white/60">Pro Plan • 4 branches</div>
+                <div className="text-[11px] text-white/60">Pro Plan • 4 branches • bulkmart.ng</div>
               </div>
             </div>
             <ChevronDown size={14} className="text-white/60" />
           </div>
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] tracking-widest uppercase font-semibold text-white/60">Role view:</span>
-            <select value={role} onChange={e=>setRole(e.target.value)} className="flex-1 bg-white text-navy rounded-lg px-2 py-1 text-xs font-bold">
-              {roles.map(r=><option key={r}>{r}</option>)}
+          <label className="block">
+            <span className="text-[10px] tracking-widest uppercase font-semibold text-white/60">Role view (blueprint §7)</span>
+            <select value={role} onChange={e=>setRole(e.target.value as any)} className="w-full mt-1 bg-white text-navy rounded-lg px-2 py-2 text-xs font-bold">
+              {roleLabels.map(r=><option key={r}>{r}</option>)}
             </select>
-          </div>
+          </label>
+          <div className="text-[11px] text-white/50 leading-3 px-1">Universal shell filters nav + widgets by permission, branch scope, industry pack, plan. No duplicated apps.</div>
         </div>
 
         <div className="flex-1 overflow-y-auto px-3 py-2 space-y-6">
@@ -144,16 +136,19 @@ export default function AppLayout() {
             <div key={group.title}>
               <div className="px-3 mb-2 text-[10px] tracking-[0.14em] font-semibold text-white/50 uppercase">{group.title}</div>
               <div className="space-y-1">
-                {group.items.filter(it=> !(it as any).adminOnly || role==='Owner').map((item:any)=>{
+                {group.items.filter(it=> canAccess(role, it.label)).map((item:any)=>{
                   const active = loc.pathname===item.path || (item.path!=='/app' && loc.pathname.startsWith(item.path))
                   return (
                     <NavLink key={item.path+item.label} to={item.path} onClick={()=>setMobileOpen(false)} className={cn("flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all", active? "bg-white text-navy font-semibold shadow-sm" : "text-white/75 hover:bg-white/10 hover:text-white")}>
                       <item.icon size={18} className={cn(active? "text-navy": "text-white/70")} />
                       <span className="flex-1">{item.label}</span>
-                      {item.badge && <span className="text-[10px] bg-teal text-white px-1.5 py-0.5 rounded-full font-bold">{item.badge}</span>}
+                      {item.badge && <span className="text-[10px] bg-teal text-white px-1.5 py-0.5 rounded-full font-bold" aria-label={`${item.badge} pending`}>{item.badge}</span>}
                     </NavLink>
                   )
                 })}
+                {group.items.filter(it=> canAccess(role, it.label)).length===0 && (
+                  <div className="px-3 py-2 text-xs text-white/40 flex items-center gap-1"><ShieldCheck size={12}/> No access — least privilege</div>
+                )}
               </div>
             </div>
           ))}
@@ -164,33 +159,34 @@ export default function AppLayout() {
             <div className="bg-white text-navy rounded-xl p-3 flex items-center gap-2">
               <Download size={14} className="text-teal"/>
               <div className="flex-1 min-w-0"><div className="text-xs font-bold">Install MIBO PWA</div><div className="text-[11px] text-muted leading-none">Offline POS • 1 tap • auto-sync</div></div>
-              <button onClick={async()=>{ if(deferredPrompt){ deferredPrompt.prompt(); const r = await deferredPrompt.userChoice; setShowInstall(false); setDeferredPrompt(null) } }} className="px-2.5 py-1 bg-navy text-white rounded-lg text-xs font-bold">Install</button>
-              <button onClick={()=>setShowInstall(false)} className="p-1 hover:bg-soft rounded-lg"><X size={12}/></button>
+              <button onClick={async()=>{ if(deferredPrompt){ deferredPrompt.prompt(); await deferredPrompt.userChoice; setShowInstall(false); setDeferredPrompt(null) } }} className="px-2.5 py-1 bg-navy text-white rounded-lg text-xs font-bold">Install</button>
+              <button onClick={()=>setShowInstall(false)} className="p-1 hover:bg-soft rounded-lg" aria-label="Dismiss"><X size={12}/></button>
             </div>
           )}
           <div className="flex items-center justify-between text-xs text-white/60 px-2">
             <span className="flex items-center gap-1"><Wifi size={10}/>{offline? "Offline":"Online"} • {queueCount} queued</span>
-            <button onClick={()=>{ const r=simulateSync(); setQueueCount(loadQueue().filter(q=>q.status==='pending'||q.status==='retrying').length); setLastSync(getLastSync()) }} className={cn("px-2 py-1 rounded-full font-bold border text-xs", offline? "bg-amber-500 text-white border-amber-600" : "bg-white/10 text-white border-white/20")}>{offline? `${queueCount} queued`:`Synced ${lastSync? new Date(lastSync).toLocaleTimeString(): ''}`}</button>
+            <button onClick={()=>{ const r=simulateSync(); setQueueCount(loadQueue().filter(q=>q.status==='pending'||q.status==='retrying').length); setLastSync(getLastSync()) }} className={cn("px-2 py-1 rounded-full font-bold border text-xs", offline? "bg-amber-500 text-white border-amber-600" : "bg-white/10 text-white border-white/20")}>{offline? `${queueCount} queued`:`Synced${lastSync? ' • '+new Date(lastSync).toLocaleTimeString():''}`}</button>
           </div>
           <div className="bg-teal/20 border border-teal/30 rounded-xl p-3 flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-navy font-bold text-xs">TA</div>
+            <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-navy font-bold text-xs" aria-hidden>TA</div>
             <div className="flex-1 min-w-0">
               <div className="text-sm font-semibold leading-none">Tola Adeyemi</div>
-              <div className="text-xs text-white/60">{role} • Ikeja Mall</div>
+              <div className="text-xs text-white/60">{role} • Ikeja Mall • Till 01</div>
             </div>
-            <LogOut size={16} className="text-white/60 cursor-pointer hover:text-white" onClick={()=>nav('/login')} />
+            <LogOut size={16} className="text-white/60 cursor-pointer hover:text-white" onClick={()=>nav('/login')} aria-label="Sign out" />
           </div>
         </div>
       </aside>
 
       <div className="flex-1 min-w-0 flex flex-col">
+        <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 bg-navy text-white px-3 py-1 rounded-lg text-sm z-50">Skip to content</a>
         <header className="sticky top-0 z-20 bg-white border-b border-[#E5E7EB] px-4 lg:px-6 py-3 flex items-center gap-3 lg:gap-6">
-          <button onClick={()=>setMobileOpen(true)} className="lg:hidden p-2 hover:bg-soft rounded-lg"><Menu size={20}/></button>
+          <button onClick={()=>setMobileOpen(true)} className="lg:hidden p-2 hover:bg-soft rounded-lg" aria-label="Open menu"><Menu size={20}/></button>
           <div className="hidden md:flex items-center gap-3">
             <div className="flex items-center gap-2 text-sm">
-              <Building2 size={16} className="text-muted" />
+              <Building2 size={16} className="text-muted" aria-hidden />
               <span className="text-muted">Branch:</span>
-              <select value={branch} onChange={e=>setBranch(e.target.value)} className="bg-soft border border-[#E5E7EB] rounded-lg px-2.5 py-1.5 text-sm font-medium text-ink">
+              <select value={branch} onChange={e=>setBranch(e.target.value)} className="bg-soft border border-[#E5E7EB] rounded-lg px-2.5 py-1.5 text-sm font-medium text-ink" aria-label="Branch selector">
                 <option>Ikeja Mall • Till 01</option>
                 <option>Lekki Phase 1 • Till 02</option>
                 <option>Yaba Outlet • Till 01</option>
@@ -209,10 +205,10 @@ export default function AppLayout() {
               Search products, invoices, customers…
               <span className="ml-auto text-xs bg-white border px-1.5 py-0.5 rounded">⌘K</span>
             </button>
-            <button onClick={()=>setShowSearch(true)} className="lg:hidden p-2 bg-soft border rounded-xl"><Search size={18}/></button>
+            <button onClick={()=>setShowSearch(true)} className="lg:hidden p-2 bg-soft border rounded-xl" aria-label="Search"><Search size={18}/></button>
 
             <div className="relative">
-              <button onClick={()=>setShowNotifs(v=>!v)} className="relative p-2.5 bg-soft border border-[#E5E7EB] rounded-xl hover:bg-white transition">
+              <button onClick={()=>setShowNotifs(v=>!v)} className="relative p-2.5 bg-soft border border-[#E5E7EB] rounded-xl hover:bg-white transition" aria-label="Notifications, 4 new">
                 <Bell size={18} className="text-ink" />
                 <span className="absolute -top-1 -right-1 w-5 h-5 bg-danger text-white text-[11px] font-bold rounded-full flex items-center justify-center">4</span>
               </button>
@@ -221,10 +217,10 @@ export default function AppLayout() {
                   <div className="p-4 border-b flex justify-between"><span className="font-bold text-navy">Notifications</span><span className="text-xs bg-danger text-white px-2 py-1 rounded-full">4 new</span></div>
                   <div className="max-h-[360px] overflow-auto divide-y">
                     {[
-                      {t:'Expiring in 7d', d:'Pharmacy batch PH31-B02 • 18 units', c:'bg-red-50 text-danger'},
+                      {t:'Expiring in 7d', d:'Pharmacy batch PH31-B02 • 18 units • Yaba', c:'bg-red-50 text-danger'},
                       {t:'PO needs approval', d:'PO-3021 • ₦450k • Bakery • by Seyi', c:'bg-amber-50 text-amber'},
                       {t:'Receivable overdue', d:'Bulk Mart • ₦312k • due today', c:'bg-amber-50 text-amber'},
-                      {t:'Stock transferred', d:'ST-401 Ikeja→Lekki arrived', c:'bg-[#E6F7F4] text-teal'},
+                      {t:'Stock transferred', d:'ST-401 Ikeja→Lekki arrived • ledger posted', c:'bg-[#E6F7F4] text-teal'},
                     ].map(n=>(
                       <div key={n.t} className="p-3 flex gap-3 hover:bg-soft/50 cursor-pointer"><div className={`w-2 h-2 rounded-full mt-2 ${n.c}`}/><div><div className="text-sm font-semibold text-navy">{n.t}</div><div className="text-xs text-muted">{n.d}</div></div></div>
                     ))}
@@ -236,7 +232,7 @@ export default function AppLayout() {
 
             <div className="hidden md:flex items-center gap-2 pl-3 border-l">
               <Zap size={16} className="text-teal" />
-              <span className="text-xs font-medium text-muted">Shift open • 06:42 • F2 → POS</span>
+              <span className="text-xs font-medium text-muted">Shift open • 06:42 • F2 → POS • Ctrl+1..4 branch</span>
             </div>
           </div>
         </header>
@@ -265,13 +261,13 @@ export default function AppLayout() {
           </div>
         )}
 
-        <main className="flex-1 p-4 lg:p-6 max-w-[1600px] w-full mx-auto">
+        <main id="main" className="flex-1 p-4 lg:p-6 max-w-[1600px] w-full mx-auto">
           <Outlet />
         </main>
 
         <footer className="px-6 py-3 text-xs text-muted border-t bg-white flex items-center justify-between">
-          <span>© 2026 Manab Technologies • MANAB-IBO v0.1.0 • Tenant-scoped • Audit-logged • Correlation ID on every request</span>
-          <span className="hidden md:inline">Role: <b>{role}</b> • Branch: <b>{branch}</b> • <a className="text-teal font-medium hover:underline" href="/docs/MANAB-IBO_Blueprint.pdf" target="_blank">Blueprint PDF</a></span>
+          <span>© 2026 Manab Technologies • MANAB-IBO v0.1.0 • Tenant-scoped • Audit-logged • Correlation ID on every request • <span className="hidden lg:inline">Ledger-first • RLS + composite FKs defence in depth</span></span>
+          <span className="hidden md:inline">Role: <b>{role}</b> • Branch: <b>{branch}</b> • <a className="text-teal font-medium hover:underline" href="/docs/MANAB-IBO_Blueprint.pdf" target="_blank">Blueprint PDF</a> • <a className="text-teal font-medium hover:underline" href="/manifest.json" target="_blank">Manifest</a></span>
         </footer>
       </div>
     </div>
