@@ -1,11 +1,16 @@
 import { useState } from 'react'
 import { Card, Badge, Button } from '../components/ui'
+import { TableSkeleton, EmptyState, ErrorState } from '../components/Skeletons'
+import { useAsync, simulateFetch } from '../hooks/useAsync'
 import { Stat, Tabs, Toolbar, SearchInput, Drawer } from '../components/ui-extended'
 import { employeesExtended, payrollRuns } from '../data/mock-extended'
 import { Users, Clock, Calendar, Banknote, CheckCircle2, AlertCircle, UserPlus, Fingerprint, Timer, Award } from 'lucide-react'
 import { formatCurrency } from '../lib/utils'
 
 export default function HR() {
+  const _async = useAsync(()=> simulateFetch(true, {delay:480}), [])
+  if(_async.isLoading) return <div className="space-y-5"><div className="h-7 w-48 bg-[#E5E7EB]/70 rounded animate-pulse"/><TableSkeleton rows={5} cols={6} /></div>
+  if(_async.isError) return <ErrorState title="Failed to load" desc={_async.error||'Ledger unavailable — tenant isolation preserved.'} retry={_async.reload} correlationId={_async.correlationId} />
   const [tab,setTab]=useState(0)
   const [drawer,setDrawer]=useState<string|null>(null)
   const [q,setQ]=useState('')

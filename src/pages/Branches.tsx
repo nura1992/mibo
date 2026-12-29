@@ -1,10 +1,15 @@
 import { Card, Badge, Button } from '../components/ui'
+import { TableSkeleton, EmptyState, ErrorState } from '../components/Skeletons'
+import { useAsync, simulateFetch } from '../hooks/useAsync'
 import { Stat, Toolbar, SearchInput } from '../components/ui-extended'
 import { branches } from '../data/mock-extended'
 import { Building2, Warehouse, MonitorSmartphone, Users, TrendingUp, Shield } from 'lucide-react'
 import { formatCurrency } from '../lib/utils'
 
 export default function Branches() {
+  const _async = useAsync(()=> simulateFetch(true, {delay:480}), [])
+  if(_async.isLoading) return <div className="space-y-5"><div className="h-7 w-48 bg-[#E5E7EB]/70 rounded animate-pulse"/><TableSkeleton rows={5} cols={6} /></div>
+  if(_async.isError) return <ErrorState title="Failed to load" desc={_async.error||'Ledger unavailable — tenant isolation preserved.'} retry={_async.reload} correlationId={_async.correlationId} />
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap justify-between gap-3">

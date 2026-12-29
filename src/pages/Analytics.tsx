@@ -1,4 +1,6 @@
 import { Card, Badge, Button } from '../components/ui'
+import { TableSkeleton, EmptyState, ErrorState } from '../components/Skeletons'
+import { useAsync, simulateFetch } from '../hooks/useAsync'
 import { Stat, Tabs } from '../components/ui-extended'
 import { salesTrend, branchPerformance } from '../data/mock'
 import { analyticsSalesByCashier } from '../data/mock-extended'
@@ -7,6 +9,9 @@ import { TrendingUp, Boxes, Wallet, AlertTriangle, Calendar, Download, BellRing 
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, AreaChart, Area, LineChart, Line, PieChart, Pie, Cell } from 'recharts'
 
 export default function Analytics() {
+  const _async = useAsync(()=> simulateFetch(true, {delay:480}), [])
+  if(_async.isLoading) return <div className="space-y-5"><div className="h-7 w-48 bg-[#E5E7EB]/70 rounded animate-pulse"/><TableSkeleton rows={5} cols={6} /></div>
+  if(_async.isError) return <ErrorState title="Failed to load" desc={_async.error||'Ledger unavailable — tenant isolation preserved.'} retry={_async.reload} correlationId={_async.correlationId} />
   const pie = [{name:'Retail',value:52},{name:'Wholesale',value:28},{name:'Pharmacy',value:12},{name:'Bakery',value:8}]
   const colors=['#10243A','#0F9D8A','#D99024','#667085']
   return (
