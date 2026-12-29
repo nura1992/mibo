@@ -54,20 +54,30 @@ export default function Products() {
     uom: 'PCS' as 'PCS'|'Carton',
     cartons: '',
     pcsPerCarton: '12',
+    pcsPerCartonCustom: '',
     reorderLevel: '20',
   })
   const [prodError,setProdError]=useState<string | null>(null)
   const [showScanner,setShowScanner]=useState(false)
 
+  const effectivePcsPerCarton = useMemo(()=>{
+    if(prodForm.pcsPerCarton==='custom'){
+      const v = Number(prodForm.pcsPerCartonCustom || 0)
+      return isNaN(v) ? 0 : v
+    }
+    const v = Number(prodForm.pcsPerCarton || 0)
+    return isNaN(v)?0:v
+  },[prodForm.pcsPerCarton, prodForm.pcsPerCartonCustom])
+
   const totalStockComputed = useMemo(()=>{
     if(prodForm.uom==='Carton'){
       const c = Number(prodForm.cartons || 0)
-      const p = Number(prodForm.pcsPerCarton || 0)
+      const p = effectivePcsPerCarton
       if(isNaN(c)||isNaN(p)) return 0
       return c * p
     }
     return Number(prodForm.stock || 0)
-  }, [prodForm.uom, prodForm.cartons, prodForm.pcsPerCarton, prodForm.stock])
+  }, [prodForm.uom, prodForm.cartons, effectivePcsPerCarton, prodForm.stock])
 
   const handleCreateProduct = () => {
     if(!prodForm.name.trim() || !prodForm.price || !prodForm.cost) {
@@ -80,6 +90,11 @@ export default function Products() {
     const stock = totalStockComputed
     if(stock < 0){ setProdError('Stock cannot be negative'); return }
     const id = `PR-${Math.floor(10000+Math.random()*90000)}`
+    const resolvedPcsPerCarton = prodForm.uom==='Carton' ? effectivePcsPerCarton : 1
+    if(prodForm.uom==='Carton' && (!resolvedPcsPerCarton || resolvedPcsPerCarton < 2)){
+      setProdError('PCS per carton must be at least 2 (2–100 or Custom).')
+      return
+    }
     const newProd: any = {
       id,
       name: prodForm.name.trim(),
@@ -92,13 +107,13 @@ export default function Products() {
       supplier: prodForm.supplier,
       uom: prodForm.uom,
       cartons: prodForm.uom==='Carton' ? Number(prodForm.cartons||0) : 0,
-      pcsPerCarton: prodForm.uom==='Carton' ? Number(prodForm.pcsPerCarton||0) : 1,
+      pcsPerCarton: resolvedPcsPerCarton,
       reorderLevel: Number(prodForm.reorderLevel||20),
     }
     store.add('products', newProd)
     store.audit('product.create', id, 'HQ')
     setCategories(prev=> prev.map(c=> c.name===prodForm.category ? { ...c, count: c.count+1 } : c))
-    setProdForm({ name:'', category:'Beverages', price:'', cost:'', stock:'', barcode:'', supplier:'Dangote Mills', uom:'PCS', cartons:'', pcsPerCarton:'12', reorderLevel:'20' })
+    setProdForm({ name:'', category:'Beverages', price:'', cost:'', stock:'', barcode:'', supplier:'Dangote Mills', uom:'PCS', cartons:'', pcsPerCarton:'12', pcsPerCartonCustom:'', reorderLevel:'20' })
     setProdError(null)
     setShowNewProduct(false)
   }
@@ -479,22 +494,24 @@ export default function Products() {
                 <div>
                   <Label>PCS per carton *</Label>
                   <Select value={prodForm.pcsPerCarton} onChange={e=> setProdForm({...prodForm, pcsPerCarton:e.target.value})}>
-                    <option value="6">6 pcs / carton</option>
-                    <option value="12">12 pcs / carton</option>
-                    <option value="24">24 pcs / carton</option>
-                    <option value="30">30 pcs / carton</option>
-                    <option value="48">48 pcs / carton</option>
-                    <option value="50">50 pcs / carton</option>
+                    {Array.from({length:99},(_,i)=> i+2).map(n=> <option key={n} value={String(n)}>{n} pcs / carton</option>)}
+                    <option value="custom">Custom — enter amount</option>
                   </Select>
                 </div>
-                <div className="flex items-end">
+                {prodForm.pcsPerCarton==='custom' && (
+                  <div>
+                    <Label>Custom pcs per carton *</Label>
+                    <Input type="number" min={2} placeholder="e.g. 27" value={prodForm.pcsPerCartonCustom} onChange={e=> setProdForm({...prodForm, pcsPerCartonCustom:e.target.value})} />
+                  </div>
+                )}
+                <div className={`flex items-end ${prodForm.pcsPerCarton==='custom' ? '' : 'col-span-1'}`}>
                   <div className="w-full p-2.5 bg-white border rounded-xl text-center">
                     <div className="text-xs text-muted">Total pcs</div>
                     <div className="font-black text-navy">{totalStockComputed} pcs</div>
-                    <div className="text-xs text-muted">{prodForm.cartons||0} × {prodForm.pcsPerCarton} </div>
+                    <div className="text-xs text-muted">{prodForm.cartons||0} × {prodForm.pcsPerCarton==='custom' ? (prodForm.pcsPerCartonCustom||'?') : prodForm.pcsPerCarton} </div>
                   </div>
                 </div>
-                <div className="col-span-3 text-xs text-muted">Carton stock auto-converted: cartons × pcs per carton = total pcs in ledger. UOM stored, barcode unique per tenant.</div>
+                <div className="col-span-3 text-xs text-muted">Carton stock auto-converted: cartons × pcs per carton (2–100 + Custom) = total pcs in ledger. UOM stored, barcode unique per tenant.</div>
               </div>
             )}
 
@@ -535,7 +552,7 @@ export default function Products() {
             </div>
           </div>
           {prodError && <div className="text-xs text-danger bg-red-50 border border-red-200 rounded-xl px-3 py-2">{prodError}</div>}
-          <div className="text-xs bg-soft border rounded-xl p-3 text-muted">Tenant-scoped SKU • UOM PCS/Carton stored • Stock = {prodForm.uom==='Carton' ? `${prodForm.cartons||0} cartons × ${prodForm.pcsPerCarton} = ${totalStockComputed} pcs` : `${totalStockComputed} pcs`} • Barcode unique per tenant (tenant_id, barcode) • Opening ledger entry created • Audit logged.</div>
+          <div className="text-xs bg-soft border rounded-xl p-3 text-muted">Tenant-scoped SKU • UOM PCS/Carton stored • Stock = {prodForm.uom==='Carton' ? `${prodForm.cartons||0} cartons × ${prodForm.pcsPerCarton==='custom' ? (prodForm.pcsPerCartonCustom||'?') : prodForm.pcsPerCarton} = ${totalStockComputed} pcs (2–100 + Custom allowed)` : `${totalStockComputed} pcs`} • Barcode unique per tenant (tenant_id, barcode) • Opening ledger entry created • Audit logged.</div>
         </div>
       </Modal>
 
