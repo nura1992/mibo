@@ -6,6 +6,19 @@ import { RoleProvider } from './context/RoleContext'
 const Landing = lazy(() => import('./pages/Landing'))
 const AppLayout = lazy(() => import('./layouts/AppLayout'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
+
+// Separated dashboards — each role has its own view (blueprint §7)
+const Hub = lazy(() => import('./pages/dashboards/Hub'))
+const OwnerDashboard = lazy(() => import('./pages/dashboards/OwnerDashboard'))
+const ManagerDashboard = lazy(() => import('./pages/dashboards/ManagerDashboard'))
+const CashierDashboard = lazy(() => import('./pages/dashboards/CashierDashboard'))
+const AccountantDashboard = lazy(() => import('./pages/dashboards/AccountantDashboard'))
+const WarehouseDashboard = lazy(() => import('./pages/dashboards/WarehouseDashboard'))
+const InventoryDashboard = lazy(() => import('./pages/dashboards/InventoryDashboard'))
+const MarketerDashboard = lazy(() => import('./pages/dashboards/MarketerDashboard'))
+const BakeryDashboard = lazy(() => import('./pages/dashboards/BakeryDashboard'))
+const SuperAdminDashboard = lazy(() => import('./pages/dashboards/SuperAdminDashboard'))
+
 const POS = lazy(() => import('./pages/POS'))
 const Products = lazy(() => import('./pages/Products'))
 const Inventory = lazy(() => import('./pages/Inventory'))
@@ -50,6 +63,18 @@ export default function App() {
           <Route path="/onboarding" element={<Onboarding />} />
           <Route path="/app" element={<AppLayout />}>
             <Route index element={<Dashboard />} />
+            {/* Separated dashboards — each has its own route/view */}
+            <Route path="dashboards" element={<Hub />} />
+            <Route path="dashboards/owner" element={<OwnerDashboard />} />
+            <Route path="dashboards/manager" element={<ManagerDashboard />} />
+            <Route path="dashboards/cashier" element={<CashierDashboard />} />
+            <Route path="dashboards/accountant" element={<AccountantDashboard />} />
+            <Route path="dashboards/warehouse" element={<WarehouseDashboard />} />
+            <Route path="dashboards/inventory" element={<InventoryDashboard />} />
+            <Route path="dashboards/marketer" element={<MarketerDashboard />} />
+            <Route path="dashboards/bakery" element={<BakeryDashboard />} />
+            <Route path="dashboards/platform" element={<SuperAdminDashboard />} />
+
             <Route path="pos" element={<POS />} />
             <Route path="products" element={<Products />} />
             <Route path="inventory" element={<Inventory />} />

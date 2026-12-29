@@ -3,19 +3,40 @@ import { useState, useEffect } from 'react'
 import {
   LayoutDashboard, ShoppingCart, Package, Boxes, Truck, Users, Wallet, UsersRound,
   ChefHat, MapPinned, RefreshCw, BarChart3, Settings, Bell, Search, Menu, X,
-  Building2, ShieldCheck, CreditCard, LogOut, ChevronDown, Zap, Wifi, WifiOff,
-  ClipboardCheck, Layers, Server, Download, AlertTriangle, Factory, Pill, Store
+  Building2, ShieldCheck, CreditCard, LogOut, ChevronDown, ChevronRight, Zap, Wifi, WifiOff,
+  ClipboardCheck, Layers, Server, Download, AlertTriangle, Factory, Pill, Store, LayoutGrid
 } from 'lucide-react'
 import { cn } from '../lib/utils'
 import PerfBadge from '../components/PerfBadge'
 import { loadQueue, simulateSync, getLastSync } from '../lib/idempotency'
 import { useRole, roleLabels, canAccess } from '../context/RoleContext'
 
+const dashboardItems = [
+  { label: 'All Dashboards', path: '/app/dashboards', icon: LayoutGrid, badge: '9 views' },
+  { label: 'Owner — Consolidated', path: '/app/dashboards/owner', icon: LayoutDashboard },
+  { label: 'Manager — Branch Ops', path: '/app/dashboards/manager', icon: ShieldCheck },
+  { label: 'Cashier — POS Shift', path: '/app/dashboards/cashier', icon: ShoppingCart },
+  { label: 'Accountant — Finance', path: '/app/dashboards/accountant', icon: Wallet },
+  { label: 'Warehouse — Dispatch', path: '/app/dashboards/warehouse', icon: Truck },
+  { label: 'Inventory — Catalogue', path: '/app/dashboards/inventory', icon: Package },
+  { label: 'Marketer — Pipeline', path: '/app/dashboards/marketer', icon: Users },
+  { label: 'Bakery — Production', path: '/app/dashboards/bakery', icon: ChefHat },
+  { label: 'Platform — Super Admin', path: '/app/dashboards/platform', icon: Server },
+]
+
 const navGroups = [
+  {
+    title: 'Dashboards',
+    collapsible: true,
+    defaultOpen: true,
+    items: [
+      { icon: LayoutDashboard, label: 'My Dashboard', path: '/app', desc: 'Auto by your role — universal shell' },
+      { icon: LayoutGrid, label: 'All Dashboards', path: '/app/dashboards', desc: '9 separated views per blueprint §7' },
+    ]
+  },
   {
     title: 'Operations',
     items: [
-      { icon: LayoutDashboard, label: 'Dashboard', path: '/app', desc: 'KPI row, branch compare, approvals' },
       { icon: ShoppingCart, label: 'POS Terminal', path: '/app/pos', badge: 'Live', desc: 'Till, discounts, suspended' },
       { icon: Package, label: 'Products', path: '/app/products', desc: 'SKU, variants, barcodes' },
       { icon: Boxes, label: 'Inventory', path: '/app/inventory', desc: 'Ledger, batches, expiry FEFO' },
@@ -53,6 +74,48 @@ const navGroups = [
     ]
   },
 ]
+
+function DashboardsNav({ role, loc, setMobileOpen }: { role: string, loc: any, setMobileOpen: (v:boolean)=>void }) {
+  const [open, setOpen] = useState(true)
+  // Only show this separated list to Owner/Super Admin by default; others see own + hub via canAccess check
+  const onDashboards = loc.pathname.startsWith('/app/dashboards')
+  useEffect(()=> { if(onDashboards) setOpen(true) }, [onDashboards])
+  return (
+    <div>
+      <button onClick={()=> setOpen(o=>!o)} className="w-full flex items-center justify-between px-3 mb-2 text-[10px] tracking-[0.14em] font-semibold text-white/50 uppercase hover:text-white/80">
+        <span className="flex items-center gap-2"><LayoutGrid size={12}/> Dashboards • 9 views</span>
+        {open ? <ChevronDown size={12}/> : <ChevronRight size={12}/>}
+      </button>
+      {open && (
+        <div className="space-y-1">
+          {/* Hub */}
+          <NavLink to="/app/dashboards" onClick={()=>setMobileOpen(false)} className={({isActive})=> cn("flex items-center gap-3 px-3 py-2 rounded-xl text-sm", isActive ? "bg-white text-navy font-semibold" : "text-white/70 hover:bg-white/10 hover:text-white")}>
+            <LayoutGrid size={16}/> <span className="flex-1">All Dashboards — Hub</span> <span className="text-[10px] bg-white/20 px-1.5 py-0.5 rounded-full">9</span>
+          </NavLink>
+          {dashboardItems.map(item=>{
+            const isActive = loc.pathname===item.path
+            // Owner sees all; others see filtered — but hub explains locking
+            const labelForCanAccess = item.label.includes('Owner') ? 'Dashboard' : item.label.includes('Platform') ? 'Platform' : item.label.includes('Bakery') ? 'Bakery / Production' : item.label.includes('Manager — Branch') ? 'Dashboard' : item.label.includes('Cashier') ? 'POS Terminal' : item.label.includes('Accountant') ? 'Finance' : item.label.includes('Warehouse') ? 'Logistics & Waybill' : item.label.includes('Inventory') ? 'Inventory' : item.label.includes('Marketer') ? 'Commissions' : 'Dashboard'
+            const allowed = canAccess(role as any, labelForCanAccess) || role==='Owner' || role==='Super Admin'
+            if(!allowed && role!=='Owner' && item.path!=='/app/dashboards') {
+              // still show but muted — click goes to hub with lock notice via DashboardShell
+              return (
+                <NavLink key={item.path} to={item.path} onClick={()=>setMobileOpen(false)} className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-white/35 hover:text-white/60">
+                  <item.icon size={16} className="opacity-40"/> <span className="flex-1">{item.label}</span> <span className="text-[10px] bg-white/10 px-1 py-0.5 rounded-full">locked</span>
+                </NavLink>
+              )
+            }
+            return (
+              <NavLink key={item.path} to={item.path} onClick={()=>setMobileOpen(false)} className={cn("flex items-center gap-3 px-3 py-2 rounded-xl text-sm", isActive ? "bg-white text-navy font-semibold shadow-sm" : "text-white/75 hover:bg-white/10 hover:text-white")}>
+                <item.icon size={16} className={cn(isActive ? "text-navy" : "text-white/60")}/> <span className="flex-1">{item.label}</span>
+              </NavLink>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
 
 export default function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -132,7 +195,10 @@ export default function AppLayout() {
         </div>
 
         <div className="flex-1 overflow-y-auto px-3 py-2 space-y-6">
-          {navGroups.map(group=>(
+          {/* Separated dashboards — collapsible list of 9 views */}
+          <DashboardsNav role={role} loc={loc} setMobileOpen={setMobileOpen} />
+
+          {navGroups.filter(g=> g.title!=='Dashboards').map(group=>(
             <div key={group.title}>
               <div className="px-3 mb-2 text-[10px] tracking-[0.14em] font-semibold text-white/50 uppercase">{group.title}</div>
               <div className="space-y-1">
@@ -152,6 +218,28 @@ export default function AppLayout() {
               </div>
             </div>
           ))}
+          {/* Also render original Dashboards group (My Dashboard + All Dashboards) */}
+          {(() => {
+            const dGroup = navGroups.find(g=> g.title==='Dashboards')
+            if(!dGroup) return null
+            return (
+              <div>
+                <div className="px-3 mb-2 text-[10px] tracking-[0.14em] font-semibold text-white/50 uppercase">{dGroup.title}</div>
+                <div className="space-y-1">
+                  {dGroup.items.map((item:any)=>{
+                    const active = loc.pathname===item.path
+                    return (
+                      <NavLink key={item.path+item.label} to={item.path} onClick={()=>setMobileOpen(false)} className={cn("flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all", active? "bg-white text-navy font-semibold shadow-sm" : "text-white/75 hover:bg-white/10 hover:text-white")}>
+                        <item.icon size={18} className={cn(active? "text-navy": "text-white/70")} />
+                        <span className="flex-1">{item.label}</span>
+                        {item.badge && <span className="text-[10px] bg-teal text-white px-1.5 py-0.5 rounded-full font-bold">{item.badge}</span>}
+                      </NavLink>
+                    )
+                  })}
+                </div>
+              </div>
+            )
+          })()}
         </div>
 
         <div className="p-4 border-t border-white/10 space-y-2">
