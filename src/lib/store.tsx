@@ -81,10 +81,24 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const raw = localStorage.getItem(STORAGE_KEY)
       if(raw){
         const parsed = JSON.parse(raw)
-        // merge defaults for missing keys (migrations)
-        return { ...defaults, ...parsed }
+        // guard: parsed must be object; merge defaults for missing keys (migrations) and sanitize arrays
+        if(parsed && typeof parsed === 'object' && !Array.isArray(parsed)){
+          const merged: EntityMap = { ...defaults }
+          for(const k of Object.keys(defaults)){
+            const v = (parsed as any)[k]
+            merged[k] = Array.isArray(v) ? v.filter(Boolean) : (v ?? defaults[k])
+          }
+          // carry over any new keys from persisted store (e.g. categories) safely
+          for(const k of Object.keys(parsed as any)){
+            if(!(k in merged)) (merged as any)[k] = (parsed as any)[k]
+          }
+          return merged
+        }
       }
-    }catch{}
+    }catch(e){
+      console.warn('[mibo-store] corrupt cache — resetting to defaults', e)
+      try{ localStorage.removeItem(STORAGE_KEY) }catch{}
+    }
     return defaults
   })
   const [toasts, setToasts] = useState<Toast[]>([])

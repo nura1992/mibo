@@ -8,7 +8,8 @@ import { ArrowLeftRight, ClipboardCheck, AlertTriangle, Package, TrendingDown, T
 import { formatCurrency } from '../lib/utils'
 
 export default function Inventory() {
-  const _async = useAsync(()=> simulateFetch(true, {delay:480}), [])
+  // Inventory is local-mock driven — never hard-fail on refresh. Keep fetch resilient: failRate 0 and local fallback.
+  const _async = useAsync(()=> simulateFetch(true, {delay:480, failRate: 0}), [])
   if(_async.isLoading) return <div className="space-y-5"><div className="h-7 w-48 bg-[#E5E7EB]/70 rounded animate-pulse"/><TableSkeleton rows={5} cols={6} /></div>
   if(_async.isError) return <ErrorState title="Failed to load" desc={_async.error||'Ledger unavailable — tenant isolation preserved.'} retry={_async.reload} correlationId={_async.correlationId} />
   const [tab,setTab]=useState(0)
@@ -125,7 +126,7 @@ export default function Inventory() {
               <table className="w-full text-sm">
                 <thead className="bg-soft text-xs uppercase tracking-wide text-muted"><tr><th className="px-4 py-3 text-left">Batch / Lot</th><th className="px-4 py-3 text-left">Product</th><th className="px-4 py-3 text-left">Expiry</th><th className="px-4 py-3 text-right">Qty</th><th className="px-4 py-3 text-left">Location</th><th className="px-4 py-3 text-center">Status</th></tr></thead>
                 <tbody className="divide-y">
-                  {stockBatches.map(b=>(
+                  {(stockBatches||[]).filter(Boolean).map(b=>(
                     <tr key={b.batch} className="hover:bg-soft/40"><td className="px-4 py-3 mono font-bold text-navy">{b.batch}</td><td className="px-4 py-3 font-medium">{b.product}</td><td className="px-4 py-3"><div className="text-sm">{b.expiry}</div><div className="text-xs text-muted">{b.daysToExpiry}d to expiry</div></td><td className="px-4 py-3 text-right font-bold">{b.qty}</td><td className="px-4 py-3 text-xs">{b.location}</td><td className="px-4 py-3 text-center"><Badge variant={b.status==='critical'?'danger': b.status==='expiring'?'warn':'success'}>{b.status}</Badge></td></tr>
                   ))}
                 </tbody>
@@ -143,7 +144,7 @@ export default function Inventory() {
               <table className="w-full text-sm">
                 <thead className="bg-soft text-xs uppercase tracking-wide text-muted"><tr><th className="px-4 py-3 text-left">Transfer</th><th className="px-4 py-3 text-left">From → To</th><th className="px-4 py-3 text-right">Items</th><th className="px-4 py-3 text-left">By / When</th><th className="px-4 py-3 text-center">Status</th></tr></thead>
                 <tbody className="divide-y">
-                  {stockTransfers.map(t=>(
+                  {(stockTransfers||[]).filter(Boolean).map(t=>(
                     <tr key={t.id} className="hover:bg-soft/40"><td className="px-4 py-3 mono font-bold text-navy">{t.id}<div className="text-xs text-muted">ETA {t.eta}</div></td><td className="px-4 py-3 text-xs">{t.from} → {t.to}</td><td className="px-4 py-3 text-right font-bold">{t.items}</td><td className="px-4 py-3 text-xs">{t.by}<div className="text-muted">{t.created}</div></td><td className="px-4 py-3 text-center"><Badge variant={t.status==='in_transit'?'info': t.status==='received'?'success':'warn'}>{t.status.replace('_',' ')}</Badge></td></tr>
                   ))}
                 </tbody>
