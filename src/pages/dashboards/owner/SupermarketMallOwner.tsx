@@ -7,6 +7,7 @@ import { DashboardShell } from '../_shared'
 import { useRole } from '../../../context/RoleContext'
 import {
   Building2, TrendingUp, ArrowUpRight, ArrowDownRight, Users, Boxes, Wallet, AlertTriangle,
+  ChevronDown, ChevronUp, Banknote, Smartphone, Landmark,
   CheckCircle2, ShieldCheck, Plus, Search, Store, Tag, Gift, Timer, Receipt, Eye,
   BarChart3, Settings, CreditCard, Snowflake, Trash, Edit2, Sparkles
 } from 'lucide-react'
@@ -73,6 +74,26 @@ export default function SupermarketMallOwner() {
     setBranchForm({name:'',code:'',manager:'',address:''}); setShowBranch(false)
   }
 
+  const [posExpanded, setPosExpanded] = useState(true)
+  const cashCollections = {
+    totalCash: 1845000,
+    vault: 4210000,
+    byStore: [
+      { store: 'Ikeja Mall', cash: 582500, vault: 1450000, variance: 0 },
+      { store: 'Lekki Phase 1', cash: 642000, vault: 1380000, variance: -500 },
+      { store: 'Yaba Outlet', cash: 485000, vault: 1120000, variance: 0 },
+      { store: 'Ikeja Annex', cash: 135500, vault: 260000, variance: 0 },
+    ],
+  }
+  const posCollections = [
+    { provider: 'Moniepoint', icon: Smartphone, amount: 845000, txns: 210, fees: 8450, settlement: '3/4 settled', status: 'settled', color: 'bg-blue-600' },
+    { provider: 'Ecas POS', icon: CreditCard, amount: 512000, txns: 132, fees: 5120, settlement: 'Pending • 18:00', status: 'pending', color: 'bg-emerald-600' },
+    { provider: 'Flutterwave POS', icon: Landmark, amount: 342000, txns: 88, fees: 3420, settlement: 'Settled 13:30', status: 'settled', color: 'bg-orange-500' },
+    { provider: 'Paystack POS', icon: CreditCard, amount: 298000, txns: 76, fees: 2980, settlement: 'Settled 16:10', status: 'settled', color: 'bg-indigo-600' },
+    { provider: 'ErrandPay POS', icon: Banknote, amount: 267000, txns: 62, fees: 2670, settlement: 'Pending • 19:00', status: 'pending', color: 'bg-teal-600' },
+  ]
+  const totalPos = posCollections.reduce((s,p)=> s+p.amount, 0)
+
   const approvePO = (p:any) => { store.update('purchases','id',p.id,{status:'ordered'}); store.audit('owner.purchase.approve', p.id, p.branch); store.pushToast({title:'Approved (Owner)', desc:`${p.id} • ${formatCurrency(p.amount)}`, variant:'success'}) }
   const rejectPO = (p:any) => { store.update('purchases','id',p.id,{status:'rejected'}); store.audit('owner.purchase.reject', p.id, p.branch) }
 
@@ -87,6 +108,68 @@ export default function SupermarketMallOwner() {
         <Card className="p-4 border-l-4 border-l-amber"><div className="text-[11px] font-bold uppercase text-muted">Expiry exposure ≤7d</div><div className="text-lg font-black text-amber mt-1">{formatCurrency(expiryExposure)}</div><div className="text-xs text-muted">{batches.filter((b:any)=> b.status==='critical').length} critical • cooler</div></Card>
         <Card className="p-4"><div className="text-[11px] font-bold uppercase text-muted">Cash position</div><div className="text-lg font-black text-navy mt-1">₦4.21M</div><div className="text-xs text-muted">Vault + {branches.length*2} tills</div></Card>
         <Card className="p-4"><div className="text-[11px] font-bold uppercase text-muted">Receiv. / Payables</div><div className="text-lg font-black text-navy mt-1">{formatCurrency(receivables.reduce((s:any,r:any)=> s+(r.balance||0),0))} <span className="text-xs font-normal text-danger">/ ₦1.98M</span></div><div className="text-xs text-muted">42 overdue • 2 suppliers overdue</div></Card>
+      </div>
+
+      {/* Cash & POS Collection — requested (Owner consolidated across branches) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <Card className="overflow-hidden border-l-4 border-l-emerald-500">
+          <CardHeader className="pb-2">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-xl bg-emerald-500 text-white flex items-center justify-center"><Wallet size={16}/></div>
+              <CardTitle>Cash Collection</CardTitle>
+              <Badge variant="success">Consolidated</Badge>
+            </div>
+            <span className="text-xs text-muted">All stores → vault</span>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="flex items-end justify-between">
+              <div><div className="text-[11px] font-bold uppercase tracking-wide text-muted">Total cash today</div><div className="text-2xl font-black text-navy">{formatCurrency(cashCollections.totalCash)}</div><div className="text-xs text-muted">{branches.length} stores • 8 tills</div></div>
+              <div className="text-right"><div className="text-xs text-muted">Consolidated vault</div><div className="font-black text-navy">{formatCurrency(cashCollections.vault)}</div><div className="text-xs text-teal">CIT pickup 16:30</div></div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {cashCollections.byStore.map((s:any)=> (
+                <div key={s.store} className="p-2.5 rounded-xl border bg-white flex justify-between items-center">
+                  <div><div className="text-xs font-semibold text-navy">{s.store}</div><div className="text-xs text-muted">Cash {formatCurrency(s.cash)} {s.variance!==0 && <span className="text-danger">• var {formatCurrency(s.variance)}</span>}</div></div>
+                  <Badge variant={s.variance===0?'success':'warn'}>{s.variance===0?'Balanced':'Review'}</Badge>
+                </div>
+              ))}
+            </div>
+            <div className="text-xs bg-soft border rounded-xl px-3 py-2 text-muted">Owner view: sum across branches • Till → safe → vault → CIT • Variance &gt;₦1k locks till • Daily cash-up by 20:00.</div>
+          </CardContent>
+        </Card>
+
+        <Card className="overflow-hidden border-l-4 border-l-navy">
+          <CardHeader className="pb-2 cursor-pointer select-none" onClick={()=> setPosExpanded(v=>!v)}>
+            <div className="flex items-center gap-2 flex-1">
+              <div className="w-8 h-8 rounded-xl bg-navy text-white flex items-center justify-center"><Landmark size={16}/></div>
+              <CardTitle>POS Collections</CardTitle>
+              <Badge variant="info">5 providers</Badge>
+              <Badge variant="muted">{formatCurrency(totalPos)}</Badge>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-muted hidden sm:inline">{posExpanded ? 'Hide' : 'Show'} breakdown</span>
+              <div className="w-7 h-7 rounded-full bg-soft border flex items-center justify-center">{posExpanded ? <ChevronUp size={14}/> : <ChevronDown size={14}/>}</div>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="flex items-center justify-between p-3 bg-navy text-white rounded-xl">
+              <div><div className="text-xs opacity-70">Total POS today (consol.)</div><div className="text-xl font-black">{formatCurrency(totalPos)}</div><div className="text-xs opacity-60">{posCollections.reduce((s:any,p:any)=> s+p.txns,0)} txns • fees {formatCurrency(posCollections.reduce((s:any,p:any)=> s+p.fees,0))}</div></div>
+              <div className="text-right"><div className="text-xs opacity-70">Per provider avg</div><div className="font-bold">{formatCurrency(Math.round(totalPos/5))}</div><div className="text-xs opacity-60">3 settled • 2 pending</div></div>
+            </div>
+            {posExpanded && (
+              <div className="space-y-2">
+                {posCollections.map((pp:any)=> (
+                  <div key={pp.provider} className="p-3 rounded-xl border bg-white flex items-center gap-3 hover:shadow-sm transition">
+                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center text-white ${pp.color}`}><pp.icon size={16}/></div>
+                    <div className="flex-1 min-w-0"><div className="font-bold text-sm text-navy">{pp.provider} <span className="text-xs font-normal text-muted">• {pp.txns} txns</span></div><div className="text-xs text-muted">{pp.settlement} • fee {formatCurrency(pp.fees)}</div></div>
+                    <div className="text-right"><div className="font-black text-navy">{formatCurrency(pp.amount)}</div><Badge variant={pp.status==='settled' ? 'success' : 'warn'} className="text-[10px]">{pp.status}</Badge></div>
+                  </div>
+                ))}
+                <div className="text-xs bg-soft border rounded-xl p-2 text-muted">Each POS provider reconciled separately: Moniepoint / Ecas / Flutterwave / Paystack / ErrandPay • Consolidated below for owner • Auto-matched in Finance → Bank.</div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
 
       <div className="flex flex-wrap gap-2 bg-white border rounded-2xl p-3">
