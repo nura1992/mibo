@@ -11,6 +11,8 @@ const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Hub = lazy(() => import('./pages/dashboards/Hub'))
 const OwnerDashboard = lazy(() => import('./pages/dashboards/OwnerDashboard'))
 const ManagerDashboard = lazy(() => import('./pages/dashboards/ManagerDashboard'))
+const ManagerHub = lazy(() => import('./pages/dashboards/manager/index'))
+const SupermarketMallManager = lazy(() => import('./pages/dashboards/manager/SupermarketMallManager'))
 const CashierDashboard = lazy(() => import('./pages/dashboards/CashierDashboard'))
 const AccountantDashboard = lazy(() => import('./pages/dashboards/AccountantDashboard'))
 const WarehouseDashboard = lazy(() => import('./pages/dashboards/WarehouseDashboard'))
@@ -66,7 +68,9 @@ export default function App() {
             {/* Separated dashboards — each has its own route/view */}
             <Route path="dashboards" element={<Hub />} />
             <Route path="dashboards/owner" element={<OwnerDashboard />} />
-            <Route path="dashboards/manager" element={<ManagerDashboard />} />
+            <Route path="dashboards/manager" element={<ManagerHub />} />
+            <Route path="dashboards/manager/supermarket-mall" element={<SupermarketMallManager />} />
+            <Route path="dashboards/manager/general" element={<ManagerDashboard />} />
             <Route path="dashboards/cashier" element={<CashierDashboard />} />
             <Route path="dashboards/accountant" element={<AccountantDashboard />} />
             <Route path="dashboards/warehouse" element={<WarehouseDashboard />} />

@@ -12,9 +12,11 @@ import { loadQueue, simulateSync, getLastSync } from '../lib/idempotency'
 import { useRole, roleLabels, canAccess } from '../context/RoleContext'
 
 const dashboardItems = [
-  { label: 'All Dashboards', path: '/app/dashboards', icon: LayoutGrid, badge: '9 views' },
+  { label: 'All Dashboards', path: '/app/dashboards', icon: LayoutGrid, badge: '11 views' },
   { label: 'Owner — Consolidated', path: '/app/dashboards/owner', icon: LayoutDashboard },
-  { label: 'Manager — Branch Ops', path: '/app/dashboards/manager', icon: ShieldCheck },
+  { label: 'Manager — Supermarket & Mall', path: '/app/dashboards/manager/supermarket-mall', icon: Store, badge: 'New' },
+  { label: 'Manager — Industry Hub', path: '/app/dashboards/manager', icon: ShieldCheck },
+  { label: 'Manager — General', path: '/app/dashboards/manager/general', icon: ShieldCheck },
   { label: 'Cashier — POS Shift', path: '/app/dashboards/cashier', icon: ShoppingCart },
   { label: 'Accountant — Finance', path: '/app/dashboards/accountant', icon: Wallet },
   { label: 'Warehouse — Dispatch', path: '/app/dashboards/warehouse', icon: Truck },

@@ -1,12 +1,14 @@
 import { Link } from 'react-router-dom'
 import { Card, CardHeader, CardTitle, CardContent, Badge } from '../../components/ui'
-import { LayoutDashboard, ShieldCheck, ShoppingBag, Boxes, Wallet, Truck, Package, Users, ChefHat, Server, Eye, Lock } from 'lucide-react'
+import { LayoutDashboard, ShieldCheck, ShoppingBag, Boxes, Wallet, Truck, Package, Users, ChefHat, Server, Eye, Lock, Store } from 'lucide-react'
 import { useRole } from '../../context/RoleContext'
 import { canAccess } from '../../context/RoleContext'
 
 const dashboards = [
   { path: '/app/dashboards/owner', title: 'Business Owner', desc: 'Consolidated KPIs, branch compare, approvals, risks', icon: LayoutDashboard, color: 'bg-navy text-white', roles: ['Owner'], plan: 'All plans' },
-  { path: '/app/dashboards/manager', title: 'Branch Manager', desc: 'Branch sales, stock alerts, staff shifts, approvals', icon: ShieldCheck, color: 'bg-teal text-white', roles: ['Manager','Owner'], plan: 'Growth+' },
+  { path: '/app/dashboards/manager/supermarket-mall', title: 'Supermarket & Mall Manager', desc: 'Tills & SCO • perishables FEFO • waste/shrink • promos • grocery velocity', icon: Store, color: 'bg-navy text-white', roles: ['Manager','Owner'], plan: 'Industry • Supermarket' },
+  { path: '/app/dashboards/manager', title: 'Manager — Industry Hub', desc: 'All target businesses • Supermarket, Pharmacy, Boutique, Bakery, Wholesale...', icon: ShieldCheck, color: 'bg-teal text-white', roles: ['Manager','Owner'], plan: 'Growth+' },
+  { path: '/app/dashboards/manager/general', title: 'Branch Manager (General)', desc: 'Branch sales, stock alerts, staff shifts, approvals', icon: ShieldCheck, color: 'bg-teal-600 text-white', roles: ['Manager','Owner'], plan: 'Growth+' },
   { path: '/app/dashboards/cashier', title: 'Cashier', desc: 'POS, own shift, allowed discounts, suspended carts', icon: ShoppingBag, color: 'bg-ink text-white', roles: ['Cashier','Manager','Owner'], plan: 'All plans' },
   { path: '/app/dashboards/accountant', title: 'Accountant', desc: 'Invoices, receivables/payables, reconciliation, journals', icon: Wallet, color: 'bg-purple-600 text-white', roles: ['Accountant','Owner'], plan: 'Growth+' },
   { path: '/app/dashboards/warehouse', title: 'Warehouse Manager', desc: 'Receipt, put-away, picking, transfers, dispatch', icon: Truck, color: 'bg-amber-500 text-white', roles: ['Warehouse Mgr','Owner'], plan: 'Growth+' },
