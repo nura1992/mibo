@@ -1,0 +1,9 @@
+
+# MIBO Vanilla — no rewrite needed (hash routing #dashboard #pos etc.)
+# If you use history routing, enable:
+# <IfModule mod_rewrite.c>
+# RewriteEngine On
+# RewriteCond %{REQUEST_FILENAME} !-f
+# RewriteCond %{REQUEST_FILENAME} !-d
+# RewriteRule ^ index.html [L]
+# </IfModule>

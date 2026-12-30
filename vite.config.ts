@@ -26,6 +26,7 @@ export default defineConfig({
     cors: true,
     // @ts-ignore - allow E2B preview host
     allowedHosts: true,
+    hmr: { overlay: false },
   },
   preview: {
     host: '0.0.0.0',

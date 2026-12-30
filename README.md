@@ -7,11 +7,13 @@
 **Status:** Full vanilla conversion — 22 pages, 11 dashboards, PWA concepts, offline queue, Products (per-yards / per-KG / shoe sizes / expiry FEFO), CSV import with filtering.
 
 ## Run on XAMPP (no Node)
-1. Download ZIP or clone branch `arena/51435dca-mibo`
-2. Copy to `C:\xampp\htdocs\mibo\` (so you have `htdocs/mibo/index.html`)
+1. Download ZIP or clone branch `arena/51435dca-mibo` — vanilla build is in `vanilla/` + `mibo-vanilla-html.zip` (813 KB)
+2. Copy **`vanilla/` contents** to `C:\xampp\htdocs\mibo\` (so you have `htdocs/mibo/index.html` + `vanilla/assets/` → `htdocs/mibo/assets/`)
+   - Or unzip `mibo-vanilla-html.zip` directly into `htdocs/mibo/`
 3. XAMPP → Start Apache → open **http://localhost/mibo/**
    - Landing → Login (`owner@bulkmart.ng` / `demo123`) → App (`app.html#dashboard`)
    - Hash routing (`#pos`, `#products`, `#inventory`, etc.) — no `.htaccess` needed
+4. **For Vite dev (React):** `npm run dev` → http://localhost:5173 (vanilla is separate, not parsed by Vite — overlay disabled)
 
 ## Also works without XAMPP
 Just open `index.html` in browser (or `npx serve .`).
