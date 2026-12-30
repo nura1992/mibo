@@ -1,0 +1,18 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap');
+*{font-family:Inter,system-ui,sans-serif}
+.mono{font-family:'JetBrains Mono',monospace}
+.bg-navy{background:#10243A}
+.bg-teal{background:#0F9D8A}
+.bg-soft{background:#F5F7FA}
+.text-navy{color:#10243A}
+.text-muted{color:#6B7280}
+.text-teal{color:#0F9D8A}
+.border-soft{border-color:#E5E7EB}
+.bg-ink{background:#111827}
+.scrollbar-thin{scrollbar-width:thin}
+/* modal */
+.modal-backdrop{background:rgba(16,36,58,0.45);backdrop-filter:blur(4px)}
+/* sidebar */
+.sidebar-link.active{background:#0F9D8A;color:white}
+.sidebar-link.active .desc{color:rgba(255,255,255,0.8)}

@@ -1,0 +1,8 @@
+
+export function renderHR(){
+  return `<div class="p-6 space-y-4">
+    <h1 class="text-2xl font-black text-navy">HR & Payroll</h1><p class="text-sm text-muted">Shifts • attendance • payroll runs maker-checker</p>
+    <div class="grid md:grid-cols-3 gap-4"><div class="p-4 bg-white border rounded-xl"><div class="text-xs text-muted">Active staff</div><div class="text-xl font-black">42</div><div class="text-xs text-muted">4 branches • 3 on shift</div></div><div class="p-4 bg-white border rounded-xl"><div class="text-xs text-muted">Payroll Dec</div><div class="text-xl font-black">₦7,300,000 net</div><div class="text-xs text-muted">Gross ₦8,420,000 • deductions ₦1,120,000</div></div><div class="p-4 bg-white border rounded-xl"><div class="text-xs text-muted">Attendance</div><div class="text-xl font-black">96% avg</div><div class="text-xs text-muted">Tola 96% • Emeka 94%</div></div></div>
+    <div class="overflow-auto bg-white border rounded-xl"><table class="w-full text-sm"><thead class="bg-soft text-xs uppercase"><tr><th class="px-4 py-2 text-left">Employee</th><th class="px-4 py-2">Role</th><th class="px-4 py-2">Branch</th><th class="px-4 py-2 text-center">Status</th></tr></thead><tbody class="divide-y"><tr><td class="px-4 py-2">Tola Adeyemi</td><td class="px-4 py-2">Cashier</td><td class="px-4 py-2">Ikeja Mall</td><td class="px-4 py-2 text-center"><span class="px-2 py-1 bg-emerald-50 border rounded-full text-xs">on_shift</span></td></tr><tr><td class="px-4 py-2">Fatima K.</td><td class="px-4 py-2">Inventory Mgr</td><td class="px-4 py-2">Yaba Outlet</td><td class="px-4 py-2 text-center"><span class="px-2 py-1 bg-soft border rounded-full text-xs">off</span></td></tr></tbody></table></div>
+  </div>`
+}

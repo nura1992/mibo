@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>App — MANAB-IBO</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>tailwind.config={theme:{extend:{colors:{navy:'#10243A',teal:'#0F9D8A',soft:'#F5F7FA',ink:'#111827',amber:'#F59E0B'}}}}</script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<link rel="icon" href="assets/primary-logo.png">
+</head>
+<body class="bg-soft">
+<div class="flex min-h-screen">
+  <aside class="w-64 bg-white border-r hidden md:flex flex-col sticky top-0 h-screen overflow-auto">
+    <div class="p-4 border-b">
+      <div class="flex items-center gap-2"><img src="assets/primary-logo.png" class="w-8 h-8 rounded-xl bg-navy p-1"><span class="font-black text-navy">MANAB-IBO</span></div>
+      <div id="tenant-name" class="text-xs text-muted mt-1">Bulk Mart Ikeja</div>
+      <div id="sidebar-accent" class="h-1 w-full bg-navy mt-2 rounded-full"></div>
+      <div class="mt-3 p-3 bg-soft border rounded-xl">
+        <div id="sidebar-hero-title" class="font-black text-navy text-sm">Owner — Consolidated</div>
+        <div id="sidebar-hero-desc" class="text-xs text-muted">Group P&L, branches, approvals</div>
+      </div>
+    </div>
+    <nav id="sidebar-nav" class="flex-1 py-2"></nav>
+    <div class="p-3 border-t">
+      <div class="flex items-center gap-2">
+        <div id="user-initials" class="w-8 h-8 bg-navy text-white rounded-xl flex items-center justify-center font-bold text-sm">AM</div>
+        <div class="flex-1"><div id="user-name" class="text-sm font-bold">Adebayo Martins</div><div id="user-role" class="text-xs text-muted">Owner • All branches</div></div>
+      </div>
+      <button id="logout-btn" class="w-full mt-3 py-2 bg-white border rounded-xl text-sm">Logout</button>
+    </div>
+  </aside>
+  <div class="flex-1 flex flex-col min-w-0">
+    <header class="bg-white border-b sticky top-0 z-30">
+      <div class="flex items-center gap-3 px-4 py-3">
+        <button class="md:hidden px-3 py-2 bg-soft border rounded-xl" onclick="document.getElementById('mob-nav').classList.toggle('hidden')">☰</button>
+        <div class="flex-1 flex items-center gap-2">
+          <span class="text-xs px-2 py-1 bg-soft border rounded-full hidden md:inline">🏢</span>
+          <span id="branch-context" class="text-sm font-semibold">Ikeja Mall • Bulk Mart Ikeja</span>
+          <span class="hidden md:inline text-xs px-2 py-1 bg-emerald-50 border border-emerald-200 rounded-full">● Online</span>
+          <span class="hidden md:inline text-xs px-2 py-1 bg-soft border rounded-full">🔍 ⌘K</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs px-2 py-1 bg-navy text-white rounded-full">HTML • JS • CSS</span>
+          <a href="index.html" class="px-3 py-2 bg-white border rounded-xl text-sm">Landing</a>
+        </div>
+      </div>
+      <div id="mob-nav" class="hidden md:hidden p-3 bg-white border-t"></div>
+    </header>
+    <main id="app-content" class="flex-1"></main>
+    <footer class="px-4 py-3 text-xs text-muted flex justify-between bg-white border-t"><span>Tenant-scoped • correlation ID on every request • ledger-first</span><span>XAMPP-ready • no Node • Tailwind CDN</span></footer>
+  </div>
+</div>
+<div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2 pointer-events-none"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
